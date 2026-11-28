@@ -26,7 +26,13 @@ const recentlyPlayedPlayers=new Map([
  ['Moonweaver',{character:'Moonweaver',game:'BAAL XP-42',online:true}]
 ]);
 let nextInviteId=0;
-const lobbyGem=document.getElementById('lobby-gem');
+const lobbySettingsButtons=[
+ document.getElementById('lobby-gem'),
+ document.getElementById('character-settings')
+];
+function focusLobbySettings(){
+ lobbySettingsButtons.find(button=>button.checkVisibility())?.focus({preventScroll:true});
+}
 const names=['BØBECOW-15','7 PC8MB 4 LØ','DEADLYBAAL-30','ALL ACTS 96TZ-5','TZ ALL ID ALL','BRG 2 JAY GLØVE','BAALOS FOR GUL','BAALZI','PØØNBAALI','DUELS','PHØENIX MØN FT','NEEDTALSET','STAT RUN Ø2','96TZ ALL-Ø1'];
 const descriptions=['Cow runs, stay together','Ist for Java skiller','Baal runs, throne open','Tomb reserved for host','96 TZ rotations, all welcome','Bring 2 Jah for gloves','Baal runs for Gul','Baal runs for XP. Wait in town for the portal.','Open Baal runs','PvP duels, no potions','Looking for Phoenix Monarch','Trade Tal set for runes','Act 5 quests, help welcome','TZ farm, split MF'];
 let games=names.map((name,i)=>({name,description:descriptions[i],players:i%3+1,maxPlayers:2+(i*3)%7,elapsedSeconds:[3900,45,7320,540,4500,28,8460,120,2700,10200,420,5940,360,7860][i],demoShortTime:[1,5].includes(i),tz:/TZ/i.test(name)||[2,7,11].includes(i),ping:i%5===0?'green':'gold',activity:['Farming','Trading','Farming','Quest','Farming','Trading','Farming','Quest','Farming','PvP','Trading','Trading','Quest','Farming'][i]}));
@@ -160,7 +166,19 @@ addLegacyGames(games);
 const friendsFilterToggle=document.getElementById('friends-filter-toggle');
 let friendsOnly=false;
 function activityLabel(activity){return activity==='Farming'?'Farm':activity==='Trading'?'Trade':activity;}
-const list=document.getElementById('game-list');const search=document.getElementById('search');const tzToggle=document.getElementById('tz-toggle');const activityFilter=document.getElementById('activity-filter');let selectedActivity='all';let selectedName=null;let sortKey=null;let sortAsc=true;let playersSortMode=0;let tzMode='all';let lastRefresh=Date.now();const ageFilterToggle=document.getElementById('age-filter-toggle');const ageFilterPanel=document.getElementById('age-filter-panel');const ageFilterValue=document.getElementById('age-filter-value');const ageFilterUnit=document.getElementById('age-filter-unit');const ageFilterEnabled=document.getElementById('age-filter-enabled');
+const list=document.getElementById('game-list');const search=document.getElementById('search');const tzToggle=document.getElementById('tz-toggle');const activityFilter=document.getElementById('activity-filter');let selectedActivity='all';let selectedName=null;let sortKey=null;let sortAsc=true;let playersSortMode=0;let tzMode='all';let lastRefresh=Date.now();const ageFilterToggle=document.getElementById('age-filter-toggle');const ageFilterPanel=document.getElementById('age-filter-panel');const ageFilterEnabled=document.getElementById('age-filter-enabled');
+const ageFilterHours=document.getElementById('age-filter-hours');
+const ageFilterMinutes=document.getElementById('age-filter-minutes');
+const gameFilterBlockedHosts=document.getElementById('game-filter-blocked-hosts');
+const gameFilterNamePhrases=document.getElementById('game-filter-name-phrases');
+function gameFilterNameTerms(){
+ return gameFilterNamePhrases.value.split(',').map(phrase=>phrase.trim().toLowerCase()).filter(Boolean);
+}
+function isGameListSpam(game,nameTerms){
+ const host=game.hostBattletag?.toLowerCase();
+ return (gameFilterBlockedHosts.checked&&blockedSocialPlayers.has(host))||
+  nameTerms.some(term=>game.name.toLowerCase().includes(term));
+}
 function formatTime(seconds){if(seconds<60)return `${seconds}s`;const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60);return `${h}:${String(m).padStart(2,'0')}`}
 function formatDetailedTime(seconds){const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),sec=seconds%60;return `${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -176,7 +194,11 @@ function render(){updateJoinGameButton();const q=search.value.toLowerCase();list
   document.querySelectorAll('#friends-panel .friend-name[data-battletag]'),
   friend=>friend.dataset.battletag
  )):null;
- let visible=gamesForCharacter().filter(g=>(!friendBattletags||friendBattletags.has(g.hostBattletag))&&g.difficulty===selectedDifficulty&&g.name.toLowerCase().includes(q)&&(selectedActivity==='all'||g.activity===selectedActivity)&&(tzMode==='all'||(tzMode==='tz'&&g.tz)||(tzMode==='non-tz'&&!g.tz))&&(!ageFilterEnabled.checked||g.elapsedSeconds<Math.max(1,Number(ageFilterValue.value)||1)*(ageFilterUnit.value==='hours'?3600:60)));visibleGameCount.value=String(visible.length);if(!sortKey&&activeCharacterGameMode==='sc-ld')visible.sort((a,b)=>(a.ladderListOrder??-1)-(b.ladderListOrder??-1));if(sortKey){visible.sort((a,b)=>{if(sortKey==='players'&&playersSortMode===2){const af=a.players>=a.maxPlayers,bf=b.players>=b.maxPlayers;if(af!==bf)return af?1:-1;}let av=a[sortKey],bv=b[sortKey];if(typeof av==='string'){return (sortAsc?1:-1)*av.localeCompare(bv)}return (sortAsc?1:-1)*(av-bv)})}visible.forEach(g=>{const row=document.createElement('div');row.className='game'+(g.name===selectedName?' selected':'')+(g.players>=g.maxPlayers?' full-game':'');row.innerHTML=`<span class="game-name activity-${g.activity.toLowerCase()}"><span class="game-name-text">${escapeHtml(g.name)}</span></span><span class="activity-${g.activity.toLowerCase()}">${activityLabel(g.activity)}</span><span class="${g.players>=g.maxPlayers?'full-players':'gold'}">${g.players}/${g.maxPlayers}</span><span>${formatTime(g.elapsedSeconds)}</span><span title="${g.tz?'Terror Zone':'Normal game'}" class="game-tz">${g.tz?'<img src="img/tz.png" alt="Terror Zone">':''}</span><span title="Ping indicator" class="${g.ping}">●</span>`;
+ const nameTerms=gameFilterNameTerms();
+ const hours=Math.max(0, Math.trunc(ageFilterHours.valueAsNumber)||0);
+ const minutes=Math.max(0, Math.trunc(ageFilterMinutes.valueAsNumber)||0);
+ const ageLimitSeconds=Math.max(1, hours*60+minutes)*60;
+ let visible=gamesForCharacter().filter(g=>!isGameListSpam(g,nameTerms)&&(!friendBattletags||friendBattletags.has(g.hostBattletag))&&g.difficulty===selectedDifficulty&&g.name.toLowerCase().includes(q)&&(selectedActivity==='all'||g.activity===selectedActivity)&&(tzMode==='all'||(tzMode==='tz'&&g.tz)||(tzMode==='non-tz'&&!g.tz))&&(!ageFilterEnabled.checked||g.elapsedSeconds<ageLimitSeconds));visibleGameCount.value=String(visible.length);if(!sortKey&&activeCharacterGameMode==='sc-ld')visible.sort((a,b)=>(a.ladderListOrder??-1)-(b.ladderListOrder??-1));if(sortKey){visible.sort((a,b)=>{if(sortKey==='players'&&playersSortMode===2){const af=a.players>=a.maxPlayers,bf=b.players>=b.maxPlayers;if(af!==bf)return af?1:-1;}let av=a[sortKey],bv=b[sortKey];if(typeof av==='string'){return (sortAsc?1:-1)*av.localeCompare(bv)}return (sortAsc?1:-1)*(av-bv)})}visible.forEach(g=>{const row=document.createElement('div');row.className='game'+(g.name===selectedName?' selected':'')+(g.players>=g.maxPlayers?' full-game':'');row.innerHTML=`<span class="game-name activity-${g.activity.toLowerCase()}"><span class="game-name-text">${escapeHtml(g.name)}</span></span><span class="activity-${g.activity.toLowerCase()}">${activityLabel(g.activity)}</span><span class="${g.players>=g.maxPlayers?'full-players':'gold'}">${g.players}/${g.maxPlayers}</span><span>${formatTime(g.elapsedSeconds)}</span><span title="${g.tz?'Terror Zone':'Normal game'}" class="game-tz">${g.tz?'<img src="img/tz.png" alt="Terror Zone">':''}</span><span title="Ping indicator" class="${g.ping}">●</span>`;
   const nameCell=row.querySelector('.game-name');
   const nameText=nameCell.firstElementChild;
   nameCell.addEventListener('pointerenter',()=>{
@@ -233,19 +255,24 @@ tzToggle.addEventListener('click',()=>{
  tzToggle.title=labels[tzMode];tzToggle.setAttribute('aria-label','Terror Zone filter: '+labels[tzMode]);
  render();
 });
-function updateAgeFilter(){
- const active=ageFilterEnabled.checked;
- const n=Math.max(1,Number(ageFilterValue.value)||1);
- ageFilterToggle.classList.toggle('age-active',active);
+function updateGameFilters(){
+ const active=ageFilterEnabled.checked||gameFilterBlockedHosts.checked||gameFilterNameTerms().length>0;
+ ageFilterToggle.classList.toggle('filters-active',active);
  ageFilterToggle.setAttribute('aria-pressed',String(active));
- const label=active?`Age filter: Hide games open for ${n} ${ageFilterUnit.value} or longer`:'Age filter: Off';
- ageFilterToggle.title=label+' (click for settings)';
- ageFilterToggle.setAttribute('aria-label',label+'. Open age settings.');
+ ageFilterToggle.title=active?'Game filters active':'Game filters';
  render();
 }
 ageFilterToggle.addEventListener('click',()=>{ageFilterPanel.hidden=!ageFilterPanel.hidden;ageFilterToggle.setAttribute('aria-expanded',String(!ageFilterPanel.hidden));});
-[ageFilterValue,ageFilterUnit,ageFilterEnabled].forEach(el=>el.addEventListener('input',updateAgeFilter));
+[ageFilterHours,ageFilterMinutes,ageFilterEnabled,gameFilterBlockedHosts,gameFilterNamePhrases].forEach(el=>el.addEventListener('input',updateGameFilters));
 document.addEventListener('click',event=>{if(!event.target.closest('.age-filter-wrap')){ageFilterPanel.hidden=true;ageFilterToggle.setAttribute('aria-expanded','false');}});
+ageFilterToggle.closest('.age-filter-wrap').addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||ageFilterPanel.hidden)return;
+ event.preventDefault();
+ event.stopPropagation();
+ ageFilterPanel.hidden=true;
+ ageFilterToggle.setAttribute('aria-expanded','false');
+ ageFilterToggle.focus();
+});
 document.getElementById('refresh').addEventListener('click',()=>{
  games=realmDefaultGames[activeRealm].map(game=>({...game}));
  realmStates[activeRealm].games=games;
@@ -1567,7 +1594,10 @@ function renderFriendActivity(kind){
     entries.delete(key);renderFriendActivity(kind);
     panel.querySelector('button')?.focus();
     if(!entries.size)document.getElementById(panel.getAttribute('aria-labelledby')).focus();
-    if(kind==='blocked')applyChatChannel();
+    if(kind==='blocked'){
+     applyChatChannel();
+     if(gameFilterBlockedHosts.checked)render();
+    }
    });
    row.append(button);
   }
@@ -1579,7 +1609,10 @@ function addFriendActivity(kind,player){
  const key=player.battletag.toLowerCase();
  friendActivityLists[kind].entries.set(key,player);
  renderFriendActivity(kind);
- if(kind==='blocked')applyChatChannel();
+ if(kind==='blocked'){
+  applyChatChannel();
+  if(gameFilterBlockedHosts.checked)render();
+ }
 }
 function recordRecentlyPlayed(game){
  if(characterMode!=='online')return;
@@ -1779,7 +1812,7 @@ function renderReadmeCredits(readme){
  });
  document.getElementById('lobby-credits-list').replaceChildren(...items);
 }
-lobbyCredits.addEventListener('close',()=>document.getElementById('lobby-gem').focus({preventScroll:true}));
+lobbyCredits.addEventListener('close',focusLobbySettings);
 document.querySelectorAll('[data-main-menu]').forEach(button => {
  button.addEventListener('click',()=>{
   if(button.dataset.mainMenu!=='Credits'){
@@ -2634,9 +2667,11 @@ let playServerConnection=null;
 function switchRealm(server){
  realmStates[activeRealm]={games,messages:Array.from(chatLog.children)};
  activeRealm=server;
- lobbyGem.dataset.server=server;
- lobbyGem.title=`Settings (${server} server)`;
- lobbyGem.setAttribute('aria-label',lobbyGem.title);
+ for(const button of lobbySettingsButtons){
+  button.dataset.server=server;
+  button.title=`Settings (${server} server)`;
+  button.setAttribute('aria-label',button.title);
+ }
  const state=realmStates[activeRealm]||(realmStates[activeRealm]=buildRealm(activeRealm));
  games=state.games;chatLog.replaceChildren(...state.messages);
  selectedName=null;
@@ -2993,6 +3028,7 @@ function closeGameMenu(){
 // Handle Escape directly so it never closes the camp dialog itself.
 function handleGameEscape(event){
  if(event.key!=='Escape'||!document.getElementById('market-shop').open||document.getElementById('join-loading')?.open)return;
+ if(joinInviteConfirmDialog.open||gameFullDialog.open)return;
  const inspect=document.getElementById('player-inspect');
  if(inspect.open){
   if(inspect.classList.contains('docked-inspect')&&!document.getElementById('game-escape-menu').open){
@@ -3031,17 +3067,21 @@ function showRegularCamp(game,joiningExistingGame=false){
  mountInGameChat(game,joiningExistingGame);
  dialog.focus();
 }
+const gameFullDialog=document.getElementById('game-full-dialog');
+const gameFullProblem='This game is full.';
 function gameEntryProblem(game,realm=activeRealm){
  if(realm!==activeRealm)return 'This invitation is for a different server.';
  if(characterMode!=='online')return 'Select an Online character to join.';
  if(game.characterGameMode!==activeCharacterGameMode)return 'Select a character with matching expansion, Hardcore, and Ladder settings.';
  if(game.shopListing?.sold)return 'This listing has sold.';
  if(game.isPrivate)return 'Open invitations are available for public games only.';
- if(game.players>=game.maxPlayers)return 'This game is full.';
+ if(game.players>=game.maxPlayers)return gameFullProblem;
  return '';
 }
 function joinLobbyGame(game){
- const problem=gameEntryProblem(game);if(problem){alert(problem);return;}
+ const problem=gameEntryProblem(game);
+ if(problem===gameFullProblem){gameFullDialog.showModal();return;}
+ if(problem){alert(problem);return;}
  if(game.shopItem&&openTradingShop){openTradingShop(game);return;}
  playJoinGameLoading(()=>showRegularCamp(game,true));
 }
@@ -3074,11 +3114,22 @@ function postGameInvite(game,channel,{self=false,character='PartyLeader',battlet
  appendChatMessage(message);
  return message;
 }
+const joinInviteConfirmDialog=document.getElementById('join-invite-confirm-dialog');
+document.getElementById('join-invite-confirm-cancel').addEventListener('click',()=>joinInviteConfirmDialog.close());
+document.getElementById('join-invite-confirm-join').addEventListener('click',()=>{
+ const invite=chatInvites.get(joinInviteConfirmDialog.dataset.inviteId);
+ const game=invite&&resolveChatInvite(invite);
+ joinInviteConfirmDialog.close();
+ if(!game){updateInviteButtons();return;}
+ joinLobbyGame(game);
+});
 chatLog.addEventListener('click',event=>{
  const button=event.target.closest('[data-join-invite]');if(!button||button.disabled)return;
  const invite=chatInvites.get(button.dataset.joinInvite);const game=invite&&resolveChatInvite(invite);
  if(!game){updateInviteButtons();return;}
- joinLobbyGame(game);
+ joinInviteConfirmDialog.dataset.inviteId=button.dataset.joinInvite;
+ document.getElementById('join-invite-confirm-title').textContent='Join "'+game.name+'"?';
+ joinInviteConfirmDialog.showModal();
 });
 function clearGameInviteDraft(){
  pendingGameInvite=null;document.getElementById('chat-invite-draft').hidden=true;
@@ -3200,7 +3251,7 @@ function closeChatFilters(){
  chatFilterPanel.hidden=true;
  chatFilterButton.setAttribute('aria-expanded','false');
  chatFilterButton.setAttribute('aria-pressed','false');
- if(lobbyGem.checkVisibility())lobbyGem.focus();
+ focusLobbySettings();
 }
 document.getElementById('chat-filter-close').addEventListener('click',closeChatFilters);
 chatFilterPanel.addEventListener('keydown',event=>{

@@ -97,17 +97,19 @@ body.offline-character .right .game-settings-group label:has(#terrorized) {point
 .restore-character{border:1px solid #8a744d;background:#28251e;color:#e1c38a;padding:5px 8px;cursor:pointer;font:small-caps 12px Georgia;white-space:nowrap}
 .restore-character:hover{background:#453824;border-color:#d5af6c}
 /* v1.43 game age filter */
-.age-filter-wrap{position:relative;display:inline-flex;align-items:center;min-width:0}
-.age-filter-panel{position:absolute;z-index:80;right:0;top:calc(100% + 6px);width:235px;padding:12px;background:#171719;border:2px ridge #8c7447;box-shadow:0 8px 22px #000c;color:#d9c89e;font:12px Georgia}
+.age-filter-wrap{display:inline-flex;align-items:center;min-width:0}
+.age-filter-panel{position:absolute;z-index:80;right:0;top:calc(100% + 6px);width:min(340px,calc(100vw - 32px));padding:12px;background:#171719;border:2px ridge #8c7447;box-shadow:0 8px 22px #000c;color:#d9c89e;font:12px Georgia}
 .age-filter-panel[hidden]{display:none!important}
 .age-filter-panel label{display:block;margin-bottom:7px}
-.age-filter-inputs{display:flex;gap:6px;margin-bottom:10px}
-.age-filter-inputs input{width:70px;min-width:0}
-.age-filter-inputs select{flex:1;min-width:0}
-.age-filter-inputs input,.age-filter-inputs select{background:#0c0c0e;color:#e4ddcb;border:1px solid #706044;padding:6px;font-size:12px}
+.age-filter-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.age-filter-panel .age-filter-inputs label{margin:0}
+.age-filter-inputs input{display:block;width:100%;min-width:0;margin-top:4px;background:#0c0c0e;color:#e4ddcb;border:1px solid #706044;padding:6px;font-size:12px}
 .age-filter-panel .age-filter-check{display:flex;align-items:center;gap:6px;cursor:pointer}
+.age-filter-panel .age-filter-check input[type="checkbox"]{flex:none;width:1em;height:1em;margin:0;padding:0}
 .age-filter-panel small{display:block;color:#a69a83;line-height:1.4}
-#age-filter-toggle.age-active{border-color:#c7a35c;color:#f1d08a}
+.age-filter-panel .game-filter-hosts{margin-top:12px;padding-top:10px;border-top:1px solid #514531}
+.age-filter-panel #game-filter-name-phrases{display:block;width:100%;height:auto;min-height:3em;max-height:7em;resize:vertical;padding:6px;background:#0c0c0e;color:#e4ddcb;font:inherit}
+#age-filter-toggle.filters-active{border-color:#c7a35c;color:#f1d08a}
 
 /* v1.44: Item market and seller shop concept. */
 .market-panel{flex:1;min-height:0;overflow:auto;padding:12px;background:#0c0d10;font:12px Georgia}
@@ -607,26 +609,14 @@ body.offline-character .right .game-settings-group label:has(#terrorized) {point
 .screen .middle #lobby-gem[data-server='Europe'] { --gem-hue: 105deg; }
 .screen .middle #lobby-gem[data-server='Asia'] { --gem-hue: -105deg; }
 
+#character-settings { display: none; }
 @media(max-width:1980px) {
   .screen > .upper {
-    top: calc(1.2% + 26px);
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .screen .middle { display: contents; }
-  .screen .middle > :not(#lobby-gem, #main-menu-panel) { display: none; }
-  .screen .middle #lobby-gem {
-    top: -26px;
-    left: 50%;
-    width: 30px;
-    height: 24px;
-    transform: translateX(-50%);
-    color: #81cfff;
-    font: 19px/1 Georgia;
-  }
-  .screen .middle #lobby-gem[data-server='Europe'] { color: #ffa6d4; }
-  .screen .middle #lobby-gem[data-server='Asia'] { color: #a8e488; }
-  .screen .middle #lobby-gem::after { content: '\2699'; }
-  .screen .middle #lobby-gem::before { display: none; }
+  .screen .middle > :not(#main-menu-panel) { display: none; }
+  #character-settings { display: block; }
 }
 
 /* v1.54: Structural boundaries recede behind the brighter controls. */
@@ -787,8 +777,8 @@ body.intro-active>.screen{visibility:hidden}
 @media(max-width:850px){#tz-toggle{width:21px}#tz-toggle img{width:15px;height:15px}#tz-toggle[data-mode="non-tz"]::after{width:19px}}
 #age-filter-toggle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:29px;padding:0;color:#e5c87d}
 #age-filter-toggle svg{display:block;width:21px;height:21px;pointer-events:none}
-#age-filter-toggle:not(.age-active) svg{filter:grayscale(1);opacity:.5}
-#age-filter-toggle.age-active svg{filter:drop-shadow(0 0 2px #e9bd59);opacity:1}
+#age-filter-toggle:not(.filters-active) svg{filter:grayscale(1);opacity:.5}
+#age-filter-toggle.filters-active svg{filter:drop-shadow(0 0 2px #e9bd59);opacity:1}
 @media(max-width:850px){#age-filter-toggle{width:21px}#age-filter-toggle svg{width:15px;height:15px}}
 /* Match the search/activity group to the game list column below. */
 .game-panel-inner{--game-details-width:calc(25% - 2px + 48px)}
@@ -883,7 +873,7 @@ body.intro-active>.screen{visibility:hidden}
 #in-game-chat .chat-channel-tabs{grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
 #in-game-chat .chat-channel-tab{font-size:12px;padding:5px 1px}
 #in-game-chat #chat{flex:1;min-height:0;margin:0;padding:6px;border:0;background:#0002;box-shadow:none;font:17px/1.65 Arial;overflow:auto}
-#in-game-chat #chat p{margin:0 0 4px}
+#in-game-chat #chat p{margin:0 0 4px;overflow-wrap:anywhere}
 #in-game-chat .chat-input{display:flex;height:auto;min-height:32px;gap:4px;flex:none}
 #in-game-chat .chat-input .btn{padding:3px 6px;font:11px Georgia;letter-spacing:0;border-width:1px;white-space:nowrap}
 #in-game-actions:not([hidden]){position:relative;display:flex;flex:none}
@@ -901,7 +891,7 @@ body.intro-active>.screen{visibility:hidden}
 
 /* Incoming messages can be read without opening chat controls or interrupting play. */
 #in-game-chat-preview{position:absolute;z-index:5;left:1.5%;bottom:18%;width:min(610px,55%);max-height:28%;padding:6px 8px;overflow:hidden;background:#0003;color:#e6e3de;font:17px/1.65 Arial;text-shadow:0 1px 3px #000,0 0 3px #000;pointer-events:none}
-#in-game-chat-preview p{margin:0 0 4px}
+#in-game-chat-preview p{margin:0 0 4px;overflow-wrap:anywhere}
 #in-game-chat-preview .player-name,#in-game-chat-preview .chat-self{color:var(--channel-color)}
 #in-game-chat-preview .player-connection-notice{color:var(--gold)}
 #in-game-chat-preview .channel-tag{display:inline-block;width:1.2em;margin-right:.3em}
@@ -972,7 +962,7 @@ body.intro-active>.screen{visibility:hidden}
 .panel.right :is(.field input,.filterline input,.filterline select,.create-option input[type=number]){font-size:17px}
 .panel.right :is(.difficulty-button,.create-option,.create-options select){font-size:15px}
 .panel.right .create-option label{white-space:normal}
-.panel.right :is(.game,.game-header,.game-details-title,.detail-tab,.age-filter-panel,.age-filter-inputs input,.age-filter-inputs select,.friends-filter-empty){font-size:16px}
+.panel.right :is(.game,.game-header,.game-details-title,.detail-tab,.age-filter-panel,.age-filter-inputs input,.friends-filter-empty){font-size:16px}
 .panel.right :is(.game,.game-header){grid-template-columns:minmax(0,1fr) 80px 49px 55px 24px 19px;letter-spacing:0}
 .game-tz img{display:block;width:1em;height:1em;object-fit:contain}
 .panel.right #search{height:29px}
@@ -1376,7 +1366,7 @@ body.intro-active>.screen{visibility:hidden}
   gap: var(--filter-control-gap);
 }
 .screen .actions :is(#create-game, #join-game),
-.screen .character-actions :is(#new-character, #delete-character, #convert-character) {
+.screen .character-actions :is(#new-character, #delete-character, #convert-character, #character-settings) {
   border: 0;
   border-image: none;
   background: url('img/big_button.png') center / 100% 100% no-repeat;
@@ -1391,8 +1381,8 @@ body.intro-active>.screen{visibility:hidden}
   aspect-ratio: 1000 / 256;
   padding: 10px 26px;
 }
-.screen :is(.actions, .character-actions) :is(#create-game, #join-game, #new-character, #delete-character, #convert-character):enabled:hover { filter: brightness(1.2); }
-.screen :is(.actions, .character-actions) :is(#create-game, #join-game, #new-character, #delete-character, #convert-character):enabled:active { filter: brightness(.85); }
+.screen :is(.actions, .character-actions) :is(#create-game, #join-game, #new-character, #delete-character, #convert-character, #character-settings):enabled:hover { filter: brightness(1.2); }
+.screen :is(.actions, .character-actions) :is(#create-game, #join-game, #new-character, #delete-character, #convert-character, #character-settings):enabled:active { filter: brightness(.85); }
 .character-actions {
   display: grid;
   flex: 1;
@@ -1400,7 +1390,10 @@ body.intro-active>.screen{visibility:hidden}
   gap: 4px;
   min-width: 0;
 }
-.screen .character-actions :is(#new-character, #delete-character, #convert-character) {
+@media(max-width:1980px) {
+  .character-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.screen .character-actions :is(#new-character, #delete-character, #convert-character, #character-settings) {
   width: 100%;
   min-width: 0;
   min-height: 36px;
@@ -1415,7 +1408,7 @@ body.intro-active>.screen{visibility:hidden}
 }
 @media(max-width:850px) {
   .screen .actions :is(#create-game, #join-game) { min-height: 34px; padding: 6px 17px; letter-spacing: .5px; }
-  .screen .character-actions :is(#new-character, #delete-character, #convert-character) { min-height: 28px; padding: 3px; font-size: 12px; }
+  .screen .character-actions :is(#new-character, #delete-character, #convert-character, #character-settings) { min-height: 28px; padding: 3px; font-size: 12px; }
 }
 
 /* Tabs use fine gold edges and stone faces shaded toward the perimeter. */
@@ -1517,7 +1510,7 @@ body.intro-active>.screen{visibility:hidden}
   padding-bottom: 0;
   line-height: 1;
 }
-#exit-confirm-dialog {
+:is(#exit-confirm-dialog, #join-invite-confirm-dialog, #game-full-dialog) {
   width: min(760px, calc(100vw - 32px));
   padding: clamp(22px, 4vw, 44px) 28px 22px;
   border: 10px solid #393a37;
@@ -1527,13 +1520,14 @@ body.intro-active>.screen{visibility:hidden}
   box-shadow: inset 0 0 24px #000, 0 12px 60px #000;
   text-align: center;
 }
-#exit-confirm-dialog::backdrop { background: #000b; }
-#exit-confirm-title {
+:is(#exit-confirm-dialog, #join-invite-confirm-dialog, #game-full-dialog)::backdrop { background: #000b; }
+:is(#exit-confirm-title, #join-invite-confirm-title, #game-full-title) {
   margin: 20px 0 64px;
   font: small-caps clamp(16px, 2vw, 23px) Georgia;
   letter-spacing: 2px;
   line-height: 1.5;
 }
+#join-invite-confirm-title { overflow-wrap: anywhere; }
 .exit-confirm-actions { display: flex; justify-content: center; gap: 12px; }
 .exit-confirm-actions button {
   display: flex;
