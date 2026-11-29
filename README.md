@@ -1,4 +1,4 @@
-# D2R Lobby Design — v1.108
+# D2R Lobby Design — v1.111
 
 A standalone, browser-based Diablo II: Resurrected lobby UI/UX prototype. This project is a visual and interaction demonstration, not a Battle.net integration.
 
@@ -27,7 +27,7 @@ Open `index.html` in Chrome or Edge. No dependencies or build tools are required
 ## Development rules
 
 - Preserve all existing functionality and layout unless explicitly requested otherwise.
-- Continue project versioning from **v1.108** (next revision: **v1.109**).
+- Continue project versioning from **v1.111** (next revision: **v1.112**).
 - Keep the historical project-rule comments in `index.html` and update them for future changes.
 - Keep the three core files (`index.html`, `style.css`, `script.js`) unless a future change warrants further organization.
 - Use relative file paths so the site works on GitHub Pages and locally.
