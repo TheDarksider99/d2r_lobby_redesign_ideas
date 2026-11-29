@@ -113,21 +113,19 @@ body.offline-character .right .game-settings-group label:has(#terrorized) {point
 
 /* v1.44: Item market and seller shop concept. */
 .market-panel{flex:1;min-height:0;overflow:auto;padding:12px;background:#0c0d10;font:12px Georgia}
-.market-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#bca466}
+.market-heading{text-align:center;color:#bca466}
 .market-heading h2{font:small-caps 20px Georgia;margin:0;color:#e2c783}
-.market-intro{color:#aaa;line-height:1.5;margin:8px 0}
 .market-wallet{border:1px solid #61533c;padding:9px;color:#e0c47e;background:#242016;margin-bottom:12px}
 .market-search-label{display:block;color:#bca466;margin-bottom:4px}
 .market-panel input,.market-panel select{width:100%;background:#09090a;color:#ddd;border:1px solid #61533c;padding:6px;min-width:0}
 .market-list{margin:10px 0;display:flex;flex-direction:column;gap:7px}
-.market-item{display:flex;align-items:center;gap:9px;padding:10px 7px;background:linear-gradient(110deg,#252321,#111214);border:1px solid #514735}
+.market-item{display:flex;align-items:center;gap:9px;padding:5px 7px;background:linear-gradient(110deg,#252321,#111214);border:1px solid #514735}
 .market-item-icon{font-size:28px;color:#c6ad70;flex:none;width:35px;text-align:center}
-.market-item-copy{flex:1;min-width:0}.market-item h3{margin:0 0 5px;color:#cfb36c;font-size:14px}.market-item small{color:#91a9cd;line-height:1.4}.market-item p{margin:5px 0;color:#aaa;font-size:11px}.market-item strong{color:#d6bf84}
+.market-item-copy{flex:1;min-width:0}.market-item h3{margin:0 0 2px;color:#cfb36c;font-size:14px}.market-item small{color:#91a9cd;line-height:1.4}.market-item p{margin:5px 0;color:#aaa;font-size:11px}.market-item strong{color:#d6bf84}
 .market-item .mini-control{font:11px Georgia;height:auto;padding:7px;max-width:80px}
-.market-listing,.market-inventory{border-top:1px solid #514735;padding-top:10px;margin-top:12px;color:#cdb477}
-.market-listing summary,.market-inventory summary{cursor:pointer}.market-listing form{display:grid;gap:7px;margin-top:10px}.market-price-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.market-price-fields label{display:grid;gap:4px}.market-listing .btn{font-size:12px;letter-spacing:1px}.market-status{color:#a7b99b;line-height:1.5}
+.market-status{color:#a7b99b;line-height:1.5}
 .market-shop{width:min(480px,calc(100vw - 32px))}.market-location{color:#9e8b64;font-size:10px;letter-spacing:3px;margin-bottom:10px}.market-scene{display:flex;justify-content:space-around;align-items:center;height:120px;border:2px ridge #6b5a3a;background:radial-gradient(ellipse at bottom,#3c3222,#090a0d 75%);color:#cbb271;font-size:28px}.market-scene span:nth-child(2){font-size:65px;text-shadow:0 0 20px #987743}.market-stash-title{text-align:center;color:#aa956b;font-variant:small-caps;margin-top:8px!important}#market-offer{border:1px solid #534835;padding:14px;background:#0c0c0e}#market-offer h4{margin:0 0 8px;color:#d9bd75;font-size:19px}#market-offer p{color:#91a9cd}#market-purchase-status{margin-top:14px;color:#b9c7a9;min-height:44px;font-size:13px}.market-shop button:disabled{opacity:.45}
-@media(max-width:850px){.market-panel{padding:6px;font-size:10px}.market-heading h2{font-size:14px}.market-item{padding:6px;gap:5px}.market-item-icon{width:20px;font-size:20px}.market-item h3{font-size:11px}.market-item .mini-control{font-size:9px;max-width:60px}.market-intro{margin:5px 0}.market-wallet{padding:6px}}
+@media(max-width:850px){.market-panel{padding:6px;font-size:10px}.market-heading h2{font-size:14px}.market-item{padding:6px;gap:5px}.market-item-icon{width:20px;font-size:20px}.market-item h3{font-size:11px}.market-item .mini-control{font-size:9px;max-width:60px}.market-wallet{padding:6px}}
 
 /* v1.45: Screenshot-based game scene, interactive shop, and inventory. */
 #market-shop{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:#030303;color:#e4d5b5;overflow:auto}
@@ -160,9 +158,14 @@ body.offline-character .right .game-settings-group label:has(#terrorized) {point
 .shop-area-image{display:block;width:100%;height:100%;object-fit:contain}
 @font-face{font-family:Exocet;src:url('assets/ui/exocet-light.woff') format('woff');font-weight:400;font-display:swap}
 @font-face{font-family:Exocet;src:url('assets/ui/exocet-heavy.woff') format('woff');font-weight:700;font-display:swap}
-/* Replace interface font families while preserving component sizes and chat typography. */
+/* Small caps keep Exocet's lowercase t from rendering as a cross. */
 :where(body, body *):not(:where(#chat, #chat *, #in-game-chat-preview, #in-game-chat-preview *)) {
   font-family: Exocet, Georgia, serif !important;
+  font-variant-caps: small-caps !important;
+}
+:where(input:not([type]),input[type="text"],input[type="search"],input[type="password"],textarea,select,option,optgroup) {
+  font-family: Georgia, serif !important;
+  font-variant-caps: normal !important;
 }
 .shop-game-header{position:absolute;z-index:4;top:2%;left:2%;right:1%;display:flex;justify-content:flex-end;pointer-events:none}
 .shop-game-header>div{text-align:right;color:#cfb76e;text-shadow:0 1px 2px #000,0 0 5px #000}
@@ -179,36 +182,58 @@ body.offline-character .right .game-settings-group label:has(#terrorized) {point
 .camp-visitor:is(:hover,:focus-visible)::after{content:attr(data-visitor-name);position:absolute;left:50%;bottom:100%;translate:-50% 0;padding:2px 5px;color:#e4c580;font-size:clamp(9px,1vw,15px);text-shadow:0 1px 3px #000;white-space:nowrap;pointer-events:none}
 .shop-stash-hotspot::before{content:'';position:absolute;inset:auto 4% -9% -85%;height:50%;transform:skewX(-25deg);background:radial-gradient(ellipse,#000b 15%,#0006 47%,transparent 72%);pointer-events:none}
 .shop-chest-art{position:absolute;inset:0;background:url('img/chest.png') center / contain no-repeat;filter:saturate(.6) brightness(var(--chest-brightness,.85));pointer-events:none}
-#camp-shop-chests > .shop-stash-hotspot:nth-child(n+6){--chest-brightness:.45}
+#camp-shop-chests > .shop-stash-hotspot:nth-child(n+7){--chest-brightness:.45}
 .shop-stash-hotspot:is(:hover,:focus-visible) .shop-chest-art{filter:saturate(.6) brightness(1.55)}
 #market-shop .shop-stash-hotspot:focus-visible{outline:2px solid #e4c580;outline-offset:2px}
 #market-shop .shop-stash-hotspot:is(:hover,:focus-visible){z-index:2}
 #market-shop .shop-stash-hotspot:is(:hover,:focus-visible)::after{content:attr(data-shop-name);position:absolute;bottom:calc(100% + 4px);left:0;padding:4px 7px;color:#e4c580;font:small-caps clamp(10px,1vw,16px) Georgia;text-shadow:0 1px 3px #000;white-space:nowrap;pointer-events:none}
+#market-shop .personal-stash-hotspot{width:4.6%;height:7%}
+#market-shop .personal-stash-hotspot::before{content:none}
+#market-shop .personal-stash-hotspot:is(:hover,:focus-visible)::after{content:none}
 :is(.shop-trade-view,#camp-inventory){position:absolute;inset:12% 1.5% 5%;translate:0 var(--inventory-offset);align-items:center;background:transparent}
 .shop-trade-view{z-index:3;display:flex;justify-content:space-between;gap:1%}
 #camp-inventory:not([hidden]){z-index:7;display:flex;justify-content:flex-end;pointer-events:none}
 #camp-inventory .shop-inventory-panel{pointer-events:auto}
 .shop-image-panel{position:relative;flex:none;width:33%;max-height:100%;aspect-ratio:1101/1435;align-self:center}
 .shop-image-panel>img{display:block;width:100%;height:auto;pointer-events:none}
-.shop-game-header :is(time,h3,.market-location,#camp-terror-zone):not([hidden]){font-variant:normal}
-#market-shop .shop-stash-hotspot::after{font-family:Exocet,Georgia,serif;font-variant:normal}
-.shop-image-panel :is(.shop-owner-name,.shop-inventory-name){position:absolute;top:6.1%;left:13%;right:13%;translate:0 -50%;margin:0;padding:1px 0;color:#d6be7a;text-align:center;text-shadow:0 1px 2px #000;font:700 clamp(10px,1.3vw,24px)/1.2 Georgia;letter-spacing:.09em;pointer-events:none}
+#market-shop .shop-stash-hotspot::after{font-family:Exocet,Georgia,serif;font-variant:small-caps}
+.shop-image-panel :is(.shop-stock-header,.shop-inventory-name){position:absolute;top:6.5%;left:9%;right:9%;translate:0 -50%;margin:0;padding:1px 0;color:#d6be7a;text-align:center;text-shadow:0 1px 2px #000;font:small-caps 400 38px/1.2 Exocet,Georgia,serif;letter-spacing:.09em}
+.shop-inventory-name{pointer-events:none}
+.shop-stock-header{display:flex;align-items:center;justify-content:center;gap:clamp(4px,.6vw,10px)}
+#market-shop .shop-stock-header .shop-owner-name{margin:0;color:inherit;font:inherit;letter-spacing:inherit}
+@media(max-width:850px){.shop-image-panel :is(.shop-stock-header,.shop-inventory-name){font-size:22px}}
+#market-shop #shop-owner-label{font-family:inherit !important}
 .shop-inventory-panel{aspect-ratio:1106/1435}
 :is(#shop-inventory-gold,#shop-stock-gold){position:absolute;left:41.7%;top:89.8%;width:22%;height:2.7%;display:flex;align-items:center;justify-content:center;color:#f5df9a;font:700 clamp(9px,1.2vw,18px) Georgia;white-space:nowrap}
-#shop-stock-gold{left:41%;top:90.5%}
+#shop-stock-gold{left:41%;top:90.5%;justify-content:flex-start;padding-left:4px}
 #shop-stock-tabs{position:absolute;inset:9.96% 8.7% auto 6.9%;height:3.8%;display:grid;grid-template-columns:repeat(5,1fr);gap:.4%}
 #shop-stock-tabs button,#market-shop .shop-page-arrow{border:0;background:transparent;padding:0;cursor:pointer}
-#shop-stock-tabs button:first-child{position:relative}
-#shop-stock-tabs button:first-child::before{content:'';position:absolute;inset:2px 2px -12%;background:#0002;backdrop-filter:brightness(.8) saturate(.3);pointer-events:none}
+#shop-stock-tabs button{min-width:0;overflow:hidden;color:#b6b2ac;font:small-caps clamp(7px,.95vw,17px)/1 Georgia;white-space:nowrap;text-shadow:0 1px 2px #000}
 #shop-stock-tabs button:is([aria-pressed='true'],:focus-visible,:hover),.shop-page-arrow:focus-visible{outline:1px solid #d6be7a;outline-offset:-2px;background:#e4c58018}
-.shop-page-arrow{position:absolute;top:81.6%;width:5.8%;height:4.3%}
+#shop-stock-tabs button[aria-pressed='true']{color:#f0e6d3}
+.shop-page-arrow{position:absolute;top:12%;width:19%;height:70%}
 #market-shop .shop-page-arrow:disabled{cursor:default;background:#08080860}
-#shop-page-prev{left:33.7%}
-#shop-page-next{left:60.1%}
-#shop-stock-page{position:absolute;inset:82.1% 40.05% auto 40.05%;height:3.1%;display:grid;place-items:center;background:#171614;color:#d6be7a;font:small-caps clamp(8px,1vw,18px) Georgia;white-space:nowrap}
+#shop-pager{position:absolute;top:81.6%;left:33%;width:34%;aspect-ratio:396 / 90;background:url('img/page.png') center / 100% 100% no-repeat}
+#shop-page-prev{left:3%}
+#shop-page-next{right:3%}
+#shop-stock-page{color:#d6be7a;font:clamp(7px,.85vw,16px)/1 Georgia;white-space:nowrap}
+#shop-stock-page span{position:absolute;top:48%;translate:-50% -50%;text-align:center}
+#shop-page-number{left:54.3%}
+#shop-page-total{left:67.5%;min-width:7%;background:#0c0d0d}
+#market-shop #personal-shop-toggle{padding:0 4px;border:0;background:none;color:inherit;font:inherit;font-family:inherit !important;letter-spacing:inherit;text-shadow:inherit}
+#market-shop #personal-shop-toggle:is(:hover,:focus-visible){color:#fae4a6;text-decoration:underline;text-underline-offset:3px}
+.my-shop.has-active-listings .shop-image-panel:first-child::before{content:'';position:absolute;left:7.18%;top:14.7%;width:84.92%;height:65.16%;background:#3c9c8d32;box-shadow:inset 0 0 0 1px #81cbb695;pointer-events:none}
 .shop-game-stage:has(> .shop-trade-view:not([hidden])) > .shop-game-header{z-index:2}
 .shop-image-close{position:absolute;right:1%;top:.7%;width:5%;height:3.5%;padding:0!important;background:transparent!important;border:0!important;color:transparent!important;cursor:pointer}
 .shop-image-close:hover,.shop-image-close:focus-visible{outline:2px solid #e4c580;background:#f3c87133!important}
+/* Crop the close button's stone frame from the shop artwork and cover its red face. */
+#market-shop #personal-shop-activate{position:absolute;right:.91%;bottom:.84%;width:5.63%;aspect-ratio:1;padding:0;border:0;background:url('img/shop.png') 99.04% .874% / 1775.81% 2314.52% no-repeat}
+#personal-shop-activate::before{content:'';position:absolute;inset:16%;border:1px solid #12230b;background:radial-gradient(ellipse at 50% 28%,#508033aa,#102408e8 85%),url('assets/ui/button-face.png') center / cover;box-shadow:inset 0 0 0 1px #60834b,inset 0 0 4px #000,0 0 2px #000}
+#personal-shop-activate span{position:absolute;left:31%;top:29%;width:42%;height:26%;border:solid #90c359;border-width:0 0 clamp(2px,.2vw,4px) clamp(2px,.2vw,4px);transform:rotate(-45deg);filter:drop-shadow(0 1px 1px #000)}
+#market-shop #personal-shop-activate:focus-visible{outline:1px solid #e4c580;outline-offset:1px}
+#market-shop #personal-shop-activate:disabled{cursor:default;filter:saturate(.55);opacity:.65}
+#personal-shop-expiry{position:absolute;top:98.55%;left:50%;translate:-50% -50%;color:#e4cc91;font:700 clamp(11px,1.3vw,22px)/1 Georgia;font-variant-numeric:tabular-nums;text-align:center;text-shadow:0 1px 3px #000;white-space:nowrap}
+.shop-trade-view:not(.my-shop) #personal-shop-expiry{display:none}
 .shop-inspection{display:flex;flex-direction:column;align-items:stretch;gap:7px;width:29%;max-height:100%;overflow:auto;padding:10px;background:#090909ed;border:2px ridge #6b5a3a;box-shadow:0 5px 25px #000;text-align:center}
 .shop-inspection #shop-selected-label{margin:0!important;font-size:clamp(15px,1.35vw,22px);letter-spacing:2px}
 .shop-inspection #market-offer:not([hidden]){display:grid;justify-items:center;gap:2px}
@@ -231,11 +256,31 @@ body.offline-character .right .game-settings-group label:has(#terrorized) {point
 .shop-rune-quantity{position:absolute;right:1px;bottom:1px;min-width:1.35em;padding:.08em .21em;color:#f5df9a;font:700 clamp(14px,1.3vw,21px)/1.15 Georgia;text-align:center;text-shadow:0 1px 2px #000,0 0 3px #000}
 .shop-inspection #market-purchase-status{min-height:0;margin:0;font-size:clamp(10px,.85vw,14px);line-height:1.4}
 .shop-inspection .btn{font-size:clamp(10px,1vw,16px);letter-spacing:1px}
+#shop-item-tooltip[hidden]{display:none}
+#shop-tooltip-price:empty{display:none}
+#personal-shop-list-form:not([hidden]){display:block}
+.market-price-fields{display:grid;grid-template-columns:minmax(max-content,1fr) repeat(2,minmax(0,15ch));align-items:end;gap:8px}
+#market-shop #personal-shop-list{justify-self:start;min-width:clamp(88px,10vw,156px);min-height:clamp(35px,3vw,50px);padding:5px 12px;font-size:clamp(12px,1.15vw,18px);white-space:nowrap}
+.market-price-fields label{display:grid;gap:4px;color:#d6be7a;font-size:clamp(14px,1.2vw,20px);font-weight:700;font-variant:small-caps;text-align:left}
+#market-shop .market-price-fields input{width:100%;min-width:0;min-height:clamp(28px,2.4vw,39px);margin:0;padding:4px 8px;color:#eee2c6;background:linear-gradient(#0a0908,#19150f);border:1px solid #786446;box-shadow:inset 0 2px 5px #000;font:inherit;font-size:clamp(11px,.9vw,16px);font-weight:400}
+#market-shop .market-price-fields input::placeholder{color:#ab9978}
+#market-shop .market-price-fields input:focus-visible{outline:1px solid #d6be7a;outline-offset:1px}
+#market-currency-results{position:fixed;z-index:30;max-height:min(9em,calc(100dvh - 16px));overflow-y:auto;margin:0;padding:2px;list-style:none;border:1px solid #665537;background:#10100e;box-shadow:0 5px 14px #000,inset 0 0 8px #000}
+#market-currency-results li+li{border-top:1px solid #30291d}
+#market-shop #market-currency-results button{display:block;width:100%;padding:5px 8px;border:0;background:transparent;color:#d6be7a;font:inherit;text-align:left}
+#market-shop #market-currency-results button:is(:hover,:focus-visible){background:#3b3020;color:#ffe7ad}
+#market-shop #market-currency-results button:focus-visible{outline:1px solid #d6be7a;outline-offset:-1px}
 .shop-item-hotspot{position:absolute;background:transparent!important;border:1px solid transparent!important;display:flex;align-items:end;justify-content:center;padding:2px!important;font:clamp(8px,.8vw,13px) Georgia;color:#f5df9a!important;text-shadow:0 1px 3px #000,1px 0 3px #000;cursor:pointer}
 .shop-item-hotspot:hover,.shop-item-hotspot.selected,.shop-item-hotspot:focus-visible{border-color:#dfc57b!important;background:#d7b94d22!important;box-shadow:inset 0 0 12px #e5c97144}
+.my-shop .shop-item-hotspot.needs-price{background:#a52b2b55!important;box-shadow:inset 0 0 0 1px #c65a5388}
 .shop-item-hotspot img,.shop-owned-item img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 #market-shop .shop-owned-item{position:absolute;background:transparent;border:0;padding:0;cursor:pointer}
 .shop-owned-item:is(:hover,:focus-visible,.selected){outline:none;filter:brightness(1.25)}
+#market-shop .camp-item-drop-target{position:absolute;cursor:default;border:0;box-shadow:none;background:none;padding:0}
+#market-shop .camp-item-drop-target:focus-visible{outline:1px solid #d6be7a;outline-offset:-1px}
+#market-shop .item-in-hand{visibility:hidden}
+#camp-held-item{position:fixed;translate:-50% -50%;z-index:30;pointer-events:none;object-fit:contain;filter:drop-shadow(0 2px 5px #000)}
+#camp-pickup-status{position:absolute;z-index:31;left:50%;bottom:8%;translate:-50%;padding:4px 8px;color:#f0dfb5;background:#0b0a09e8;pointer-events:none}
 .shop-inspection.owned-item-inspection,
 .owned-item-inspection .shop-tooltip,
 .owned-item-inspection #shop-item-tooltip{background:transparent;border:0;box-shadow:none}
@@ -629,7 +674,7 @@ body.offline-character .right .game-settings-group label:has(#terrorized) {point
 .screen .game-settings-group .description-field input { border-color: #46453e; }
 .screen .character-entry { border-color: #32312c80; }
 .screen .character-entry.selected { border-color: #c7a35c; }
-.screen :is(.recent-deleted, .market-listing, .market-inventory, .market-item) {
+.screen :is(.recent-deleted, .market-item) {
   border-color: #39372e;
 }
 .screen .game-header { border-bottom-color: #514c343d; }
@@ -871,7 +916,7 @@ body.intro-active>.screen{visibility:hidden}
 #in-game-chat-content{display:flex;flex-direction:column;gap:5px;flex:1;min-height:0}
 #in-game-chat .chat-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;flex:none;min-height:27px}
 #in-game-chat .chat-channel-tabs{grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
-#in-game-chat .chat-channel-tab{font-size:12px;padding:5px 1px}
+#in-game-chat .chat-channel-tab{padding:5px 1px}
 #in-game-chat #chat{flex:1;min-height:0;margin:0;padding:6px;border:0;background:#0002;box-shadow:none;font:17px/1.65 Arial;overflow:auto}
 #in-game-chat #chat p{margin:0 0 4px;overflow-wrap:anywhere}
 #in-game-chat .chat-input{display:flex;height:auto;min-height:32px;gap:4px;flex:none}
@@ -885,15 +930,16 @@ body.intro-active>.screen{visibility:hidden}
 #in-game-chat .chat-filter-panel textarea{min-height:38px;max-height:65px}
 #in-game-chat #chat .chat-invite-line{font:inherit}
 #in-game-chat .chat-channel-tab[data-channel="Game"]{--channel-color:#e9d09c}
-@media(max-width:850px){#in-game-chat{width:70%;height:52%;min-height:145px;padding:4px}#in-game-chat .chat-actions{grid-template-columns:minmax(0,1fr);min-height:22px}#in-game-chat .chat-channel-tab{font-size:10px;padding:4px 0}#in-game-chat #chat{font-size:14px}#in-game-chat .chat-input{min-height:26px}#in-game-chat .chat-input .btn{font-size:9px;padding:2px 4px}.in-game-chat-heading{margin-bottom:4px}}
+@media(max-width:850px){#in-game-chat{width:70%;height:52%;min-height:145px;padding:4px}#in-game-chat .chat-actions{grid-template-columns:minmax(0,1fr);min-height:22px}#in-game-chat .chat-channel-tab{padding:4px 0}#in-game-chat #chat{font-size:14px}#in-game-chat .chat-input{min-height:26px}#in-game-chat .chat-input .btn{font-size:9px;padding:2px 4px}.in-game-chat-heading{margin-bottom:4px}}
 
-#chat .player-connection-notice{color:var(--gold)}
+#chat :is(.player-connection-notice,.trade-notice){color:var(--gold)}
 
 /* Incoming messages can be read without opening chat controls or interrupting play. */
 #in-game-chat-preview{position:absolute;z-index:5;left:1.5%;bottom:18%;width:min(610px,55%);max-height:28%;padding:6px 8px;overflow:hidden;background:#0003;color:#e6e3de;font:17px/1.65 Arial;text-shadow:0 1px 3px #000,0 0 3px #000;pointer-events:none}
 #in-game-chat-preview p{margin:0 0 4px;overflow-wrap:anywhere}
+body:has(#shop-trade-view:not([hidden]),#camp-inventory:not([hidden]),dialog[open]:not(#market-shop)) #in-game-chat-preview{display:none}
 #in-game-chat-preview .player-name,#in-game-chat-preview .chat-self{color:var(--channel-color)}
-#in-game-chat-preview .player-connection-notice{color:var(--gold)}
+#in-game-chat-preview :is(.player-connection-notice,.trade-notice){color:var(--gold)}
 #in-game-chat-preview .channel-tag{display:inline-block;width:1.2em;margin-right:.3em}
 #in-game-chat-preview .chat-timestamp{color:#aaa;font-size:.8em;margin-right:.55em;font-variant-numeric:tabular-nums}
 #in-game-chat-preview .chat-invite-line{display:flex;align-items:center}
@@ -910,6 +956,7 @@ body.intro-active>.screen{visibility:hidden}
 @media(max-width:850px){#chat-invite-draft{font-size:9px;gap:3px;padding:2px}}
 
 #chat-send:disabled{color:#777;opacity:.45;cursor:not-allowed;filter:grayscale(1)}
+#chat-send[data-cooldown]:disabled{font-variant-numeric:tabular-nums}
 
 /* Keep the routing tag visible while the message itself is being edited. */
 .chat-composer-field{display:flex;align-items:center;flex:1;min-width:0;height:100%;border:1px solid #69583b;background:#080808;font:16px Arial}
@@ -993,7 +1040,8 @@ body.intro-active>.screen{visibility:hidden}
 }
 
 /* Larger left-panel labels and controls; chat messages and composer retain their sizes. */
-.screen .panel:not(.right) :is(.server-row,.server-row select,.character-mode,.character-sortbar,.restore-character,.social-tab){font-size:16px}
+.screen .panel:not(.right) :is(.server-row,.server-row select,.character-sortbar,.restore-character){font-size:16px}
+.screen .panel:not(.right) :is(.character-mode,.social-tab){font-size:18px}
 .screen .panel:not(.right) .chat-section-tab{font-size:21px}
 .screen .panel:not(.right) .character-entry{font-size:23px}
 .screen .panel:not(.right) .character-entry small{font-size:19px}
@@ -1003,7 +1051,8 @@ body.intro-active>.screen{visibility:hidden}
 .screen .panel:not(.right) .server-row select{height:29px}
 .screen .panel:not(.right) .btn{font-size:17px}
 .screen .panel:not(.right) .server-menu-actions .mini-control{font-size:12px}
-.screen .panel:not(.right) .chat-channel-tab{font-size:14px;min-height:28px}
+.screen .panel:not(.right) .chat-channel-tab,#in-game-chat .chat-channel-tab{font-size:16px}
+.screen .panel:not(.right) .chat-channel-tab{min-height:28px}
 .screen .panel:not(.right) .chat-actions select,.screen .panel:not(.right) .recent-deleted-title,.screen .panel:not(.right) .deleted-character-entry{font-size:15px}
 .screen .panel:not(.right) .chat-actions .mini-control{font-size:13px}
 .screen .panel:not(.right) .friends-panel{font-size:16px}
@@ -1014,12 +1063,12 @@ body.intro-active>.screen{visibility:hidden}
 .screen .panel:not(.right) .chat-filter-panel small{font-size:13px}
 .screen .panel:not(.right) .market-panel{font-size:14px}
 .screen .panel:not(.right) .market-heading h2{font-size:22px}
-.screen .panel:not(.right) .market-item h3{font-size:16px}
+.screen .panel:not(.right) .market-item :is(h3,.market-seller-name){font-size:18px}
 .screen .panel:not(.right) .market-item p,.screen .panel:not(.right) .market-item .mini-control{font-size:13px}
-.screen .panel:not(.right) .market-listing .btn{font-size:14px}
 @media(max-width:1100px){.screen .panel:not(.right) .server-menu-actions .mini-control{font-size:10px}}
 @media(max-width:850px){
-.screen .panel:not(.right) :is(.server-row,.server-row select,.character-mode,.social-tab){font-size:13px}
+.screen .panel:not(.right) :is(.server-row,.server-row select){font-size:13px}
+.screen .panel:not(.right) :is(.character-mode,.social-tab){font-size:15px}
 .screen .panel:not(.right) .chat-section-tab{font-size:15px}
 .screen .panel:not(.right) .character-entry{font-size:18px}
 .screen .panel:not(.right) .character-entry small{font-size:16px}
@@ -1028,11 +1077,12 @@ body.intro-active>.screen{visibility:hidden}
 .screen .panel:not(.right) .chat-section-tabs{height:27px}
 .screen .panel:not(.right) .server-row select{height:22px}
 .screen .panel:not(.right) .btn{font-size:12px}
-.screen .panel:not(.right) .chat-channel-tab{font-size:11px;min-height:22px}
+.screen .panel:not(.right) .chat-channel-tab,#in-game-chat .chat-channel-tab{font-size:13px}
+.screen .panel:not(.right) .chat-channel-tab{min-height:22px}
 .screen .panel:not(.right) .chat-actions select,.screen .panel:not(.right) .chat-actions .mini-control{font-size:10px}
 .screen .panel:not(.right) .market-panel{font-size:12px}
 .screen .panel:not(.right) .market-heading h2{font-size:16px}
-.screen .panel:not(.right) .market-item h3{font-size:13px}
+.screen .panel:not(.right) .market-item :is(h3,.market-seller-name){font-size:15px}
 .screen .panel:not(.right) .market-item .mini-control{font-size:11px}
 }
 
@@ -1069,7 +1119,7 @@ body.intro-active>.screen{visibility:hidden}
  grid-area:1 / 2 / span 2;
 }
 .screen .panel:not(.right) .chat-channel-tabs,#in-game-chat .chat-channel-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;min-width:0}
-.screen .panel:not(.right) .chat-channel-tab,#in-game-chat .chat-channel-tab{flex:1 1 0;min-width:0;padding-left:5px;padding-right:5px}
+.screen .panel:not(.right) .chat-channel-tab,#in-game-chat .chat-channel-tab{flex:1 1 0;min-width:max-content;padding-left:5px;padding-right:5px}
 .screen .panel:not(.right) .chat-channel-tab{min-width:max-content}
 
 /* Social hub and its three sections. */
@@ -1510,7 +1560,7 @@ body.intro-active>.screen{visibility:hidden}
   padding-bottom: 0;
   line-height: 1;
 }
-:is(#exit-confirm-dialog, #join-invite-confirm-dialog, #game-full-dialog) {
+:is(#exit-confirm-dialog, #join-invite-confirm-dialog, #game-full-dialog, #visit-shop-dialog) {
   width: min(760px, calc(100vw - 32px));
   padding: clamp(22px, 4vw, 44px) 28px 22px;
   border: 10px solid #393a37;
@@ -1520,14 +1570,14 @@ body.intro-active>.screen{visibility:hidden}
   box-shadow: inset 0 0 24px #000, 0 12px 60px #000;
   text-align: center;
 }
-:is(#exit-confirm-dialog, #join-invite-confirm-dialog, #game-full-dialog)::backdrop { background: #000b; }
-:is(#exit-confirm-title, #join-invite-confirm-title, #game-full-title) {
+:is(#exit-confirm-dialog, #join-invite-confirm-dialog, #game-full-dialog, #visit-shop-dialog)::backdrop { background: #000b; }
+:is(#exit-confirm-title, #join-invite-confirm-title, #game-full-title, #visit-shop-title) {
   margin: 20px 0 64px;
   font: small-caps clamp(16px, 2vw, 23px) Georgia;
   letter-spacing: 2px;
   line-height: 1.5;
 }
-#join-invite-confirm-title { overflow-wrap: anywhere; }
+:is(#join-invite-confirm-title,#visit-shop-title) { overflow-wrap: anywhere; }
 .exit-confirm-actions { display: flex; justify-content: center; gap: 12px; }
 .exit-confirm-actions button {
   display: flex;
@@ -1777,15 +1827,19 @@ body.intro-active>.screen{visibility:hidden}
 .market-item { display:grid;grid-template-columns:auto minmax(0,1fr) auto;padding-top:6px;padding-bottom:6px;gap:7px; }
 .market-item-prices { display:block;margin-top:3px;min-width:0;white-space:nowrap;overflow-x:auto;font-size:clamp(10px,.85vw,13px); }
 .market-price-or { color:#fff; }
-.market-seller-actions { display: flex; align-items: center; gap: 7px; flex: none; }
-.market-seller { display: flex; flex-direction: column; align-items: center; width: 76px; min-width: 0; gap: 2px; text-align: center; }
-.market-seller img { display: block; width: 32px; height: 32px; object-fit: cover; border: 1px solid #796b48; }
-.market-seller-name { max-width: 100%; color: #c9bb98; font: 10px Georgia; overflow-wrap: anywhere; }
-.market-seller-server { color: #918978; font: 9px Georgia; }
+.market-seller { display: flex; flex: none; flex-direction: column; align-items: center; width: clamp(90px,8vw,128px); min-width: 0; gap: 2px; text-align: center; }
+.market-seller[data-server="America"] { --portrait-frame: #527d94; }
+.market-seller[data-server="Europe"] { --portrait-frame: #885b73; }
+.market-seller[data-server="Asia"] { --portrait-frame: #5d7951; }
+.market-seller img { display: block; width: 32px; height: 32px; object-fit: cover; border: 2px solid var(--portrait-frame,#796b48); }
+.market-seller-portrait { padding: 0; border: 0; background: none; cursor: pointer; }
+.market-seller-portrait:hover img { filter: brightness(1.2); }
+.market-seller-portrait:focus-visible { outline: 1px solid #e4c580; outline-offset: 2px; }
+.market-seller-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #c9bb98; font-weight: 700; }
+.market-item-copy small { font-size: 14px; line-height: 1.4; }
 @media(max-width:850px) {
-  .market-seller-actions { gap: 4px; }
-  .market-seller { width: 57px; }
+  .market-item { padding-block: 3px; }
+  .market-item-copy small { font-size: 12px; }
+  .market-seller { width: 82px; }
   .market-seller img { width: 26px; height: 26px; }
-  .market-seller-name { font-size: 9px; }
-  .market-seller-server { font-size: 8px; }
 }

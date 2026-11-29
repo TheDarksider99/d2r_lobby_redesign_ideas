@@ -1,4 +1,4 @@
-# D2R Lobby Design — v1.93
+# D2R Lobby Design — v1.108
 
 A standalone, browser-based Diablo II: Resurrected lobby UI/UX prototype. This project is a visual and interaction demonstration, not a Battle.net integration.
 
@@ -27,7 +27,7 @@ Open `index.html` in Chrome or Edge. No dependencies or build tools are required
 ## Development rules
 
 - Preserve all existing functionality and layout unless explicitly requested otherwise.
-- Continue project versioning from **v1.93** (next revision: **v1.94**).
+- Continue project versioning from **v1.108** (next revision: **v1.109**).
 - Keep the historical project-rule comments in `index.html` and update them for future changes.
 - Keep the three core files (`index.html`, `style.css`, `script.js`) unless a future change warrants further organization.
 - Use relative file paths so the site works on GitHub Pages and locally.
@@ -61,13 +61,13 @@ Unofficial fan-made UI/UX concept for Diablo II: Resurrected. Not affiliated wit
 
 The lobby Market shows the item, its stats, the seller, server, and accepted prices. Search by item or seller and use **Sort** to order listings by name, price, or seller. Price sorting uses the primary asking price and the demo’s rune values. Click an item name to view its tooltip.
 
-**Visit Shop** and Trade rooms both take you to camp. Click the seller’s chest to open their shop. The **10 × 10** grid uses each item’s equipment footprint. Shop 1 holds most stock, some sellers have extra stock in Shop 2, and Shops 3–5 are empty. The tabs and bottom page arrows stay in sync.
+Click a seller’s portrait in the Market and confirm **Visit Shop** to travel to camp. Trade rooms also take you there. Click the seller’s chest to open their shop. The **10 × 10** grid uses each item’s equipment footprint. Shop 1 holds most stock, some sellers have extra stock in Shop 2, and Shops 3–5 are empty. The tabs and bottom page arrows stay in sync.
 
 Hover over an item to preview its stats and prices. Click it to choose a payment option and buy it. Most items have one or two options. Magefist, Frostburn, and Laying of Hands also accept gold at the demo rate of **1 Mal = 30 million gold**. Your inventory starts with 90 million gold and a set of rune stacks.
 
 On purchase, the item goes into your inventory and its shop cell becomes empty. The remaining stock keeps its placement. Gold goes to the shop’s bottom counter, and paid runes appear in its grid with quantity badges. Sold listings disappear from the Market and Trade room list. Click outside the shop and inventory panels to return to camp.
 
-Use **List an item from your stash** to create a demo Market listing at a rune price or withdraw it with **Unlist**. Purchases and listing changes reset when the page reloads.
+Open the top chest in camp, then click the **Stash** heading on the Personal tab to open **My Shop**. Click the **My Shop** heading to return. Left-click an inventory item to pick it up, then click the shop grid to store it in the current tab. Right-click an item in My Shop to set a price in runes, gold, gems, or materials and choose **List Item** or **Unlist Item**. Unlist a listed item before picking it up. Purchases and listing changes reset when the page reloads.
 
 ## Inspect 
 

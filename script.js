@@ -5,6 +5,7 @@ document.addEventListener('contextmenu', event => {
 
 let openTradingShop = null;
 let renderCampShops;
+let cancelCampItemPickup;
 let configureRealmTradeListings;
 let currentCampGame = null;
 let pendingGameInvite=null;
@@ -528,8 +529,7 @@ function updateComposerChannel(){
  communityPicker.style.color=communityColors[selectedCommunity]||'#64d6c6';
  input.placeholder='';
  input.setAttribute('aria-label','Chat message to '+destination);
- const send=document.getElementById('chat-send');send.disabled=!canSendChatMessage();
- send.title=send.disabled?(composerChannel==='Communities'?'Join a community from Social.':composerChannel==='Private'?'Ctrl-click a private message or choose Whisper to select a player.':'Choose a channel or Ctrl-click a message to reply.'):'Send to '+destination;
+ updateChatSendButton();
 }
 function canSendChatMessage(){
  return composerChannel!=='All'&&(composerChannel!=='Private'||!!privateRecipient)&&
@@ -537,6 +537,45 @@ function canSendChatMessage(){
 }
 const channelPlayerCount=document.getElementById('channel-player-count');
 const publicChannelPlayerCounts={Lobby:1842,Communities:1268,Trading:1576,PvP:742,Farming:1154,Quest:638};
+const publicChatCooldownMs=60_000;
+const publicChatCooldownEndsAt=new Map();
+let publicChatCooldownTimer;
+function publicChatCooldownSeconds(){
+ const end=publicChatCooldownEndsAt.get(composerChannel)??0;
+ return Math.max(0,Math.ceil((end-Date.now())/1000));
+}
+function updateChatSendButton(){
+ const send=document.getElementById('chat-send');
+ const seconds=publicChatCooldownSeconds();
+ const canSend=canSendChatMessage();
+ const destination=composerChannel==='Private'&&privateRecipient?privateRecipientName:chatChannelLabel(composerChannel);
+ send.disabled=!canSend||seconds>0;
+ send.toggleAttribute('data-cooldown',seconds>0);
+ send.textContent=seconds>0?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):'Send';
+ send.title=seconds>0?'Send to '+destination+' in '+seconds+' seconds'
+  :canSend?'Send to '+destination
+  :composerChannel==='Communities'?'Join a community from Social.'
+  :composerChannel==='Private'?'Ctrl-click a private message or choose Whisper to select a player.'
+  :'Choose a channel or Ctrl-click a message to reply.';
+ send.setAttribute('aria-label',send.title);
+}
+function refreshPublicChatCooldown(){
+ updateChatSendButton();
+ const now=Date.now();
+ let nextTick=Infinity;
+ for(const [channel,end] of publicChatCooldownEndsAt){
+  const remaining=end-now;
+  if(remaining<=0)publicChatCooldownEndsAt.delete(channel);
+  else nextTick=Math.min(nextTick,remaining%1000||1000);
+ }
+ if(Number.isFinite(nextTick))publicChatCooldownTimer=setTimeout(refreshPublicChatCooldown,nextTick);
+}
+function startPublicChatCooldown(channel){
+ if(channel!=='Game'&&!Object.hasOwn(publicChannelPlayerCounts,channel))return;
+ clearTimeout(publicChatCooldownTimer);
+ publicChatCooldownEndsAt.set(channel,Date.now()+publicChatCooldownMs);
+ refreshPublicChatCooldown();
+}
 function updateChannelPlayerCount(channel){
  channelPlayerCount.hidden=!!channelPlayerCount.closest('#in-game-chat')||channel==='All'||channel==='Private';
  if(channelPlayerCount.hidden)return;
@@ -599,7 +638,7 @@ document.getElementById('message').addEventListener('keydown',event=>{
  if(!event.repeat)event.target.form.requestSubmit();
 });
 document.getElementById('chat-form').onsubmit=e=>{
- e.preventDefault();if(!canSendChatMessage())return;const input=document.getElementById('message');let text=input.value.trim();if(!text&&!pendingGameInvite&&!pendingBuildShare)return;
+ e.preventDefault();if(!canSendChatMessage()||publicChatCooldownSeconds()>0)return;const input=document.getElementById('message');let text=input.value.trim();if(!text&&!pendingGameInvite&&!pendingBuildShare)return;
  if(pendingBuildShare&&(!gameChatMount||!document.getElementById('market-shop').open)){clearBuildShareDraft();return;}
  let channel=composerChannel;
  if(pendingGameInvite){
@@ -607,6 +646,7 @@ document.getElementById('chat-form').onsubmit=e=>{
   const problem=game&&currentGameChatKey()===pendingGameInvite.key?gameEntryProblem(game):'This invitation no longer matches your game.';
   if(problem){document.getElementById('in-game-chat-status').textContent=problem;return;}
   postGameInvite(game,channel,{self:true,text,recipient:channel==='Private'?privateRecipient:null});
+  startPublicChatCooldown(channel);
   input.value='';clearGameInviteDraft();document.getElementById('in-game-chat-status').textContent='';return;
  }
  const message=document.createElement('p'),sender=document.createElement('span'),body=document.createElement('span');
@@ -616,6 +656,7 @@ document.getElementById('chat-form').onsubmit=e=>{
  message.append(sender,body);
  if(pendingBuildShare){appendBuildLink(message,pendingBuildShare);clearBuildShareDraft();}
  decorateChatMessage(message,channel);appendChatMessage(message);input.value='';
+ startPublicChatCooldown(channel);
 };
 const sharedBuilds=new WeakMap();
 const buildDraft=document.getElementById('chat-build-draft');
@@ -1875,7 +1916,8 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
   shako:[12,703,433],tal:[13,697,477],trang:[11,543,401],magefist:[12,396,432],chance:[12,690,419],skullder:[11,693,398],gface:[11,511,399],frostburn:[11,486,396],
   diadem:[19,871,690],arach:[13,483,462],fathom:[16,856,566],enigma:[17,719,652],maras:[6,348,226],opal:[9,447,327],crafted:[13,690,456],spirit:[19,485,736],
   void:[19,703,729],trav:[14,705,501],wraith:[12,583,425],viper:[11,460,390],talons:[11,621,387],dweb:[13,569,455],eternity:[22,726,827],grief:[19,757,718],
-  hoto:[22,637,817],windforce:[15,704,533],veil:[15,673,528],soj:[7,469,258],fortitude:[20,709,703],loh:[11,598,386]
+  hoto:[22,637,817],windforce:[15,704,533],veil:[15,673,528],soj:[7,469,258],fortitude:[20,709,703],loh:[11,598,386],
+  oculus:[16,809,649]
  };
  const baselineTooltipRows=tooltipSizes.maras[0];
  const tooltipScalePerExtraLine=0;
@@ -1916,10 +1958,11 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
   }
  });
  const inspectTooltip=document.getElementById('inspect-tooltip');
- function bindEquipmentTooltip(button,item,tooltip){
+ function bindEquipmentTooltip(button,item,tooltip,canPreview=()=>true){
   const preview=()=>{
+   if(!canPreview())return;
    tooltip.hidden=!item.tooltip;
-   if(item.tooltip)setItemTooltip(tooltip.querySelector('img'),item);
+   if(!tooltip.hidden)setItemTooltip(tooltip.querySelector('img'),item);
   };
   button.addEventListener('pointerenter',preview);
   button.addEventListener('pointerleave',()=>{tooltip.hidden=true;});
@@ -2013,32 +2056,78 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
  function tradeRoomName(item){return item.roomLabel+' 4 '+item.price+' '+item.rune.toUpperCase();}
  assignTradeListings(games);
  configureRealmTradeListings=assignTradeListings;
- const stash = [
-  {...catalog.trav,stats:'40% Magic Find',tooltip:null},
-  {name:'The Oculus',stats:'+3 Sorceress Skills',icon:'items/base/base-orb.png',w:1,h:3}
- ];
+ function personalStorage(seller){
+  return {
+   seller,
+   shops:Array.from({length:shopCount},()=>[]),
+   proceeds:Array.from({length:shopCount},()=>({gold:0,runes:{}}))
+  };
+ }
+ const personalStash=personalStorage('Stash');
+ const stashTabNames=['Personal','Shared','Gems','Materials','Runes'];
+ const sharedStashTabIndex=stashTabNames.indexOf('Shared');
+ const sharedStashPages=Array.from({length:5},()=>[]);
+ const personalShop=personalStorage('My Shop');
+ const personalPrices=new WeakMap();
+ const personalListings=new Map();
+ const listingDuration=24*60*60*1000;
+ const simulatedPurchaseDelay=10*1000;
+ let listingTimer;
+ let simulatedPurchaseTimer;
  const panel = document.getElementById('market-panel');
  const search = document.getElementById('market-search');
  const marketSort = document.getElementById('market-sort');
- const demoRuneValues = {Mal:1,Ist:2,Vex:6,Ohm:12,Sur:24,Ber:48,Jah:54};
+ const demoRuneValues = {
+  El:.001,Eld:.002,Tir:.003,Nef:.004,Eth:.005,Ith:.006,Tal:.008,Ral:.01,Ort:.012,Thul:.015,Amn:.025,
+  Sol:.04,Shael:.06,Dol:.08,Hel:.1,Io:.14,Lum:.2,Ko:.25,Fal:.33,Lem:.45,Pul:.6,Um:.8,
+  Mal:1,Ist:2,Gul:3,Vex:6,Ohm:12,Lo:18,Sur:24,Ber:48,Jah:54,Cham:60,Zod:72
+ };
+ const gemCurrencies=['Amethyst','Diamond','Emerald','Ruby','Sapphire','Topaz','Skull']
+  .flatMap(gem=>['Chipped','Flawed','','Flawless','Perfect'].map(grade=>grade?grade+' '+gem:gem));
+ const materialCurrencies=[
+  'Key','Key of Terror','Key of Hate','Key of Destruction',
+  "Diablo's Horn","Baal's Eye","Mephisto's Brain",'Standard of Heroes',
+  'Twisted Essence of Suffering','Charged Essence of Hatred','Burning Essence of Terror','Festering Essence of Destruction',
+  'Token of Absolution','Scroll of Identify','Scroll of Town Portal',
+  ...['Western','Eastern','Southern','Deep','Northern'].map(region=>region+' Worldstone Shard'),
+  "Talic's Anguish","Korlic's Pain","Madawc's Ire","Bul-Kathos' Nightmare","Worusk's End"
+ ];
+ const shopPaymentRunes=['Mal','Ist','Vex','Ohm','Sur','Ber','Jah'];
  const goldPerMal=30_000_000;
  let goldBalance=90_000_000;
  const budgetItemsWithFivePrices=new Set(['magefist','frostburn','loh']);
+ function paymentValue({rune,price}){
+  if(rune==='Gold')return price/goldPerMal;
+  return Object.hasOwn(demoRuneValues,rune)?price*demoRuneValues[rune]:null;
+ }
+ function compareListingPrices(a,b){
+  const aValue=paymentValue(a),bValue=paymentValue(b);
+  if(aValue===null&&bValue===null)return a.rune.localeCompare(b.rune)||a.price-b.price;
+  if(aValue===null)return 1;
+  if(bValue===null)return -1;
+  return aValue-bValue;
+ }
  function paymentOptions(item){
   const primary={rune:item.rune,price:item.price};
-  const value=item.price*demoRuneValues[item.rune];
-  if(item.mine||value>demoRuneValues.Ohm)return [primary];
+  if(item.mine)return [primary];
+  const value=paymentValue(item);
+  if(value===null||value>demoRuneValues.Ohm)return [primary];
   const acceptsGold=budgetItemsWithFivePrices.has(item.id);
-  const alternatives=Object.entries(demoRuneValues)
-   .filter(([rune])=>rune!==item.rune)
-   .map(([rune,rate])=>({rune,price:Math.ceil(value/rate),rate}))
+  const alternatives=shopPaymentRunes
+   .filter(rune=>rune!==item.rune)
+   .map(rune=>({rune,price:Math.ceil(value/demoRuneValues[rune]),rate:demoRuneValues[rune]}))
    .sort((a,b)=>a.price*a.rate-b.price*b.rate||a.price-b.price);
   const options=[primary,...alternatives.slice(0,acceptsGold?3:1)];
   if(acceptsGold)options.push({rune:'Gold',price:value*goldPerMal});
   return options;
  }
- const paymentQuantity=({rune,price})=>rune==='Gold'?price/1_000_000+'M':String(price);
- const paymentLabel=payment=>paymentQuantity(payment)+' '+payment.rune;
+ const paymentQuantity=({rune,price})=>{
+  if(rune!=='Gold')return String(price);
+  return price%1_000_000===0?price/1_000_000+'M':price.toLocaleString();
+ };
+ const currencyDisplayName=currency=>Object.hasOwn(demoRuneValues,currency)?currency.toUpperCase():currency;
+ const runeIconPath=rune=>'img/items/runes/'+rune.toLowerCase()+'_rune.png';
+ const paymentLabel=payment=>paymentQuantity(payment)+' '+currencyDisplayName(payment.rune);
  const paymentBalance=({rune})=>rune==='Gold'?goldBalance:wallet[rune];
  let marketSortKey = '';
  const dialog = document.getElementById('market-shop');
@@ -2046,7 +2135,11 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
  const shopPayments = document.getElementById('market-offer');
  let selectedPayment=null;
  const status = document.getElementById('market-status');
- const owned = [];
+ const owned = [
+  {...catalog.trav},
+  {id:'oculus',name:'The Oculus',stats:'+3 Sorceress Skills · 30% Faster Cast Rate · 50% Magic Find',
+   icon:'items/base/base-orb.png',w:1,h:3,tooltip:'items/The Oculus.png'}
+ ];
  const campChests = document.getElementById('camp-shop-chests');
  const inGameShareBuild = document.getElementById('in-game-share-build');
  let campBuild=null;
@@ -2056,8 +2149,78 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
  const inventoryPanel=tradeView.querySelector('.shop-inventory-panel');
  const campInventoryTooltip=document.getElementById('camp-inventory-tooltip');
  const shopImage = document.getElementById('shop-stock-image');
+ const personalShopToggle=document.getElementById('personal-shop-toggle');
+ const shopOwnerLabel=document.getElementById('shop-owner-label');
+ const listingForm=document.getElementById('personal-shop-list-form');
+ const setPriceButton=document.getElementById('personal-shop-list');
+ const activateShopButton=document.getElementById('personal-shop-activate');
+ const shopExpiry=document.getElementById('personal-shop-expiry');
+ const listingPrice=document.getElementById('market-price');
+ const listingCurrency=document.getElementById('market-currency');
+ const listingCurrencies=['Gold',...Object.keys(demoRuneValues),...gemCurrencies,...materialCurrencies];
+ const currencyResults=document.getElementById('market-currency-results');
+ const normalizeCurrency=name=>name.trim().toLowerCase().replaceAll('’',"'").replace(/\s+/g,' ');
+ function getListingCurrency(){
+  const query=normalizeCurrency(listingCurrency.value);
+  return listingCurrencies.find(currency=>normalizeCurrency(currency)===query);
+ }
+ function updateListingCurrency(){
+  setPriceButton.disabled=!getListingCurrency()||!isValidListingPrice(listingPrice.valueAsNumber);
+ }
+ function isValidListingPrice(price){return Number.isSafeInteger(price)&&price>0;}
+ function positionCurrencyResults(){
+  if(currencyResults.hidden)return;
+  const field=listingCurrency.getBoundingClientRect();
+  const width=Math.min(Math.max(field.width,104),window.innerWidth-16);
+  currencyResults.style.width=width+'px';
+  currencyResults.style.left=Math.max(8,Math.min(field.left,window.innerWidth-width-8))+'px';
+  const height=currencyResults.offsetHeight;
+  const top=field.bottom+height+12<=window.innerHeight?field.bottom+4:field.top-height-4;
+  currencyResults.style.top=Math.max(8,Math.min(top,window.innerHeight-height-8))+'px';
+ }
+ listingPrice.addEventListener('input',updateListingCurrency);
+ listingCurrency.addEventListener('focus',()=>listingCurrency.select());
+ listingCurrency.addEventListener('keydown',event=>{
+  if(event.key!=='ArrowDown'||currencyResults.hidden)return;
+  event.preventDefault();
+  currencyResults.querySelector('button')?.focus();
+ });
+ listingCurrency.addEventListener('input',()=>{
+  updateListingCurrency();
+  const query=normalizeCurrency(listingCurrency.value);
+  const matches=query&&!getListingCurrency()
+   ?listingCurrencies.filter(currency=>normalizeCurrency(currency).includes(query))
+   :[];
+  currencyResults.replaceChildren(...matches.map(currency=>{
+   const row=document.createElement('li');
+   const button=document.createElement('button');
+   button.type='button';
+   button.textContent=currencyDisplayName(currency);
+   button.addEventListener('click',()=>{
+    listingCurrency.value=currencyDisplayName(currency);
+    updateListingCurrency();
+    currencyResults.hidden=true;
+    listingPrice.focus();
+   });
+   row.append(button);
+   return row;
+  }));
+  currencyResults.hidden=!matches.length;
+  positionCurrencyResults();
+ });
+ updateListingCurrency();
+ const unlistItem=document.getElementById('personal-shop-unlist');
+ const shopInspection=document.querySelector('.shop-inspection');
+ shopInspection.addEventListener('scroll',positionCurrencyResults);
+ window.addEventListener('resize',positionCurrencyResults);
+ const shopItemTooltip=document.getElementById('shop-item-tooltip');
+ const shopTooltipCaption=document.getElementById('shop-tooltip-price');
+ const shopItemStatus=document.getElementById('market-purchase-status');
  const tabs = document.getElementById('shop-stock-tabs');
  const pageLabel = document.getElementById('shop-stock-page');
+ const shopPager=document.getElementById('shop-pager');
+ const pageNumberText=document.getElementById('shop-page-number');
+ const pageTotalText=document.getElementById('shop-page-total');
  const previousPage = document.getElementById('shop-page-prev');
  const nextPage = document.getElementById('shop-page-next');
  let activeShopIndex = 0;
@@ -2070,22 +2233,40 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
  let visiting = null;
  let lockedShopItem = null;
  let activeShop = null;
+ let heldItem=null;
+ const heldIcon=document.createElement('img');
+ heldIcon.id='camp-held-item';
+ heldIcon.alt='';
+ heldIcon.hidden=true;
+ heldIcon.draggable=false;
+ dialog.append(heldIcon);
+ const pickupStatus=document.createElement('output');
+ pickupStatus.id='camp-pickup-status';
+ pickupStatus.hidden=true;
+ dialog.append(pickupStatus);
 
  function shopForItem(id){
   return shopDefinitions.find(seller=>seller.shops.some(stock=>stock.some(item=>item.id===id)));
  }
 
  function openCampChest(shop){
-  closeCampInventory();
+  const personal=shop===personalStash||shop===personalShop;
+  if(!personal)cancelCampItemPickup();
+  closeCampInventory(personal);
   activeShop=shop;
   activeShopIndex=0;
-  closeInGameChat();
   tradeView.hidden=false;
+  closeInGameChat();
   selectShopPage(0);
-  tradeView.querySelector('[data-close-trade]').focus();
+  const focusTarget=personalShopToggle.hidden?tradeView.querySelector('[data-close-trade]'):personalShopToggle;
+  focusTarget.focus();
  }
+ personalShopToggle.addEventListener('click',()=>{
+  openCampChest(activeShop===personalShop?personalStash:personalShop);
+ });
 
  renderCampShops = game => {
+  cancelCampItemPickup();
   closeCampInventory();
   const character=characterData[characterMode].find(c=>c[0]===chosenCharacter);
   campBuild=character?{character:[...character],gear:gearForClass(character[2])}:null;
@@ -2094,18 +2275,23 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
   const shops = featured ? [featured,...shopDefinitions.filter(shop=>shop!==featured)] : shopDefinitions;
   activeShop = null;
   tradeView.hidden = true;
-  campChests.replaceChildren(...chestPositions.slice(0, game.players).map(([left, top], index) => {
-   const shop = shops[index];
+  const campShops=[personalStash,...shops.slice(0,Math.min(game.players,chestPositions.length))];
+  const positions=[[71,6.5],...chestPositions];
+  campChests.replaceChildren(...campShops.map((shop,index) => {
+   const [left,top]=positions[index];
    const chest = document.createElement('button');
    chest.type = 'button';
    chest.className = 'shop-stash-hotspot';
-   const artwork = document.createElement('span');
-   artwork.className = 'shop-chest-art';
-   artwork.setAttribute('aria-hidden', 'true');
-   chest.append(artwork);
+   if(shop===personalStash)chest.classList.add('personal-stash-hotspot');
+   else{
+    const artwork = document.createElement('span');
+    artwork.className = 'shop-chest-art';
+    artwork.setAttribute('aria-hidden', 'true');
+    chest.append(artwork);
+   }
    chest.style.left = `${left}%`;
    chest.style.top = `${top}%`;
-   chest.dataset.shopName = `${shop.seller}’s Shop`;
+   chest.dataset.shopName = shop===personalStash?shop.seller:`${shop.seller}’s Shop`;
    chest.setAttribute('aria-label', `Open ${chest.dataset.shopName}`);
    chest.addEventListener('click',()=>openCampChest(shop));
    return chest;
@@ -2115,6 +2301,23 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
  function enterShop(item,game){
   if(!item.sold)playJoinGameLoading(()=>showShop(item,game));
  }
+ const visitShopDialog=document.getElementById('visit-shop-dialog');
+ const visitShopTitle=document.getElementById('visit-shop-title');
+ let selectedSellerOffer=null;
+ function confirmShopVisit(item){
+  if(item.sold)return;
+  closeMarketPreview();
+  selectedSellerOffer=item;
+  visitShopTitle.textContent=`Visit ${item.seller}’s shop?`;
+  visitShopDialog.showModal();
+ }
+ visitShopDialog.querySelector('form').addEventListener('submit',event=>{
+  event.preventDefault();
+  const item=selectedSellerOffer;
+  selectedSellerOffer=null;
+  visitShopDialog.close();
+  if(event.submitter?.value==='visit'&&item)enterShop(item);
+ });
  function showShop(item,game){
   if(item.sold)return;
   dialog.classList.remove('regular-game');
@@ -2131,7 +2334,7 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
 
  function bindShopItem(button,item,equipped=false) {
   shopItemButtons.set(button,item);
-  const preview = () => {if (!lockedShopItem) selectShopItem(item,equipped);};
+  const preview = () => {if (!heldItem&&!lockedShopItem) selectShopItem(item,equipped);};
   button.addEventListener('pointerenter', preview);
   const dismissPreview = () => {
    if (!lockedShopItem) document.querySelector('.shop-inspection').hidden = true;
@@ -2139,20 +2342,27 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
   button.addEventListener('pointerleave', dismissPreview);
   button.addEventListener('blur', dismissPreview);
   button.addEventListener('focus', preview);
-  button.addEventListener('click', () => {
-   lockedShopItem = item;
-   selectShopItem(item,equipped);
+  if(equipped)return;
+  const stock=currentShopStock();
+  if(activeShop===personalShop||activeShop===personalStash){
+   bindItemPickup(button,item,stock);
+   if(activeShop===personalShop)button.addEventListener('contextmenu',()=>{
+    if(heldItem)return;
+    lockedShopItem=item;
+    selectShopItem(item);
+    if(!listingForm.hidden)listingCurrency.focus({preventScroll:true});
+   });
+  }else button.addEventListener('click',()=>{
+   if(heldItem)return;
+   lockedShopItem=item;
+   selectShopItem(item);
   });
  }
  dialog.addEventListener('click', event => {
-  if (event.target.closest('.shop-stash-hotspot, .shop-item-hotspot, .shop-owned-item, .shop-inspection')) return;
-  lockedShopItem = null;
-  document.querySelector('.shop-inspection').hidden = true;
-  document.querySelectorAll('.shop-item-hotspot, .shop-owned-item').forEach(button=>{
-   button.classList.remove('selected');button.setAttribute('aria-pressed','false');
-  });
+  if(event.target.closest('.shop-stash-hotspot,.shop-item-hotspot,.shop-owned-item,.shop-inspection,#market-currency-results,#personal-shop-activate'))return;
+  clearShopSelection();
  });
- dialog.addEventListener('close', () => {lockedShopItem = null;});
+ dialog.addEventListener('close',()=>{clearShopSelection();cancelCampItemPickup();});
 
  function makeGrid(rows){
   return Array.from({length:rows},()=>Array(10).fill(false));
@@ -2186,6 +2396,7 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
   button.setAttribute('aria-label',item.name);
   button.setAttribute('aria-pressed',String(item===lockedShopItem));
   button.classList.toggle('selected',item===lockedShopItem);
+  button.classList.toggle('item-in-hand',heldItem?.item===item);
   const icon=document.createElement('img');
   icon.src='img/'+item.icon;
   icon.alt='';
@@ -2210,30 +2421,46 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
  }
 
  function pagesForShop(seller,index){
+  if(seller===personalStash&&index===sharedStashTabIndex){
+   return sharedStashPages.map(stock=>packShop(stock)[0]);
+  }
   const receipts=Object.entries(seller.proceeds[index].runes).map(([rune,count])=>({rune,count,w:1,h:1}));
   return packShop([...seller.shops[index],...receipts]);
+ }
+
+ function currentShopStock(){
+  if(activeShop===personalStash&&activeShopIndex===sharedStashTabIndex)return sharedStashPages[activePage];
+  return activeShop.shops[activeShopIndex];
  }
 
  function clearShopSelection(){
   visiting=null;
   selectedPayment=null;
   lockedShopItem=null;
+  currencyResults.hidden=true;
   document.querySelector('.shop-inspection').hidden=true;
+  tradeView.querySelectorAll('.selected[aria-pressed]').forEach(button=>{
+   button.classList.remove('selected');
+   button.setAttribute('aria-pressed','false');
+  });
  }
 
  function selectShopPage(page){
   activePage=page;
   clearShopSelection();
   renderGameShop();
+  updateDropTargets();
  }
 
  function moveShopPage(direction){
+  if(shopPager.hidden)return;
   const pageCounts=activeShop.shops.map((_,index)=>pagesForShop(activeShop,index).length);
   const page=activePage+direction;
   if(page>=0&&page<pageCounts[activeShopIndex]){
    selectShopPage(page);
    return;
   }
+  if(activeShop===personalStash)return;
   const nextShop=activeShopIndex+direction;
   if(nextShop<0||nextShop>=pageCounts.length)return;
   activeShopIndex=nextShop;
@@ -2243,9 +2470,6 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
  for(let index=0;index<shopCount;index++){
   const tab=document.createElement('button');
   tab.type='button';
-  const label='Shop '+(index+1);
-  tab.setAttribute('aria-label',label);
-  tab.title=label;
   tab.addEventListener('click',()=>{
    activeShopIndex=index;
    selectShopPage(0);
@@ -2257,7 +2481,7 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
 
  function updateBuyButton(){
   buy.disabled=!selectedPayment||paymentBalance(selectedPayment)<selectedPayment.price;
-  buy.textContent=selectedPayment&&buy.disabled?'Not enough '+selectedPayment.rune:'Buy Item';
+  buy.textContent=selectedPayment&&buy.disabled?'Not enough '+currencyDisplayName(selectedPayment.rune):'Buy Item';
  }
 
  function renderShopPayments(item,selectable=false){
@@ -2277,7 +2501,7 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
     input.addEventListener('change',()=>{selectedPayment=option;updateBuyButton();});
     row.append(input);
    }
-   for(const text of [paymentQuantity(option),'×',option.rune]){
+   for(const text of [paymentQuantity(option),'×',currencyDisplayName(option.rune)]){
     const part=document.createElement('span');
     part.textContent=text;
     row.append(part);
@@ -2294,45 +2518,88 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
  }
 
  function selectShopItem(item,equipped=false) {
-  const inspection = document.querySelector('.shop-inspection');
-  inspection.classList.toggle('owned-item-inspection', equipped||Boolean(item.sold));
+  const inspection=shopInspection;
+  const personal=activeShop===personalStash||activeShop===personalShop;
+  const inInventory=owned.includes(item);
+  const inMyShop=activeShop===personalShop&&activeShop.shops[activeShopIndex].includes(item);
+  const listing=personalListings.get(item);
+  const savedPrice=personalPrices.get(item);
+  inspection.classList.toggle('owned-item-inspection', equipped||inInventory);
   inspection.hidden = false;
   visiting = item;
   const isActive = lockedShopItem === item;
-  document.getElementById('shop-selected-label').hidden = !isActive;
-  document.getElementById('market-purchase-status').hidden = !isActive;
-  if(equipped){shopPayments.hidden=true;selectedPayment=null;}
+  const showSelection=isActive&&(!personal||inMyShop);
+  document.getElementById('shop-selected-label').hidden=!showSelection;
+  shopItemStatus.hidden = !isActive;
+  if(personal||equipped||inInventory){shopPayments.hidden=true;selectedPayment=null;}
   else renderShopPayments(item,isActive);
-  document.getElementById('shop-tooltip-price').textContent = item.sold ? 'Purchased' : '';
-  const tooltip = document.getElementById('shop-item-tooltip');
-  setItemTooltip(tooltip,item);
-  document.getElementById('market-purchase-status').textContent = item.sold ? 'Purchased — this item is now in your inventory.' : '';
-  buy.hidden = equipped || !isActive || !!item.sold;
+  shopItemTooltip.hidden=!item.tooltip;
+  if(item.tooltip)setItemTooltip(shopItemTooltip,item);
+  else{
+   inspection.style.setProperty('--tooltip-width','275px');
+   inspection.style.setProperty('--tooltip-aspect','2');
+  }
+  const itemDetails=item.tooltip?'':item.name+' · '+item.stats;
+  const priceLabel=inMyShop&&savedPrice?paymentLabel(savedPrice)+(listing?' · Listed':''):'';
+  shopTooltipCaption.textContent=[itemDetails,priceLabel].filter(Boolean).join(' · ');
+  shopItemStatus.textContent='';
+  buy.hidden=personal||equipped||inInventory||!isActive||!!item.sold;
+  listingForm.hidden=!isActive||!inMyShop||Boolean(listing);
+  if(!listingForm.hidden){
+   listingPrice.value=savedPrice?.price??1;
+   listingCurrency.value=savedPrice?currencyDisplayName(savedPrice.rune):'';
+   updateListingCurrency();
+  }
+  currencyResults.hidden=true;
+  unlistItem.hidden=!isActive||!inMyShop||!listing;
   updateBuyButton();
   document.querySelectorAll('.shop-item-hotspot, .shop-owned-item').forEach(button => {
-   const active = shopItemButtons.get(button) === lockedShopItem;
+   const active = showSelection&&shopItemButtons.get(button)===lockedShopItem;
    button.classList.toggle('selected', active);
+   if(active&&inMyShop)button.classList.toggle('needs-price',!savedPrice);
    button.setAttribute('aria-pressed', String(active));
   });
  }
  function renderGameShop(){
-  shopImage.alt=activeShop.seller+'’s shop';
-  document.getElementById('shop-owner-name').textContent=activeShop.seller+'’s Shop';
+  const isMyShop=activeShop===personalShop;
+  const isStash=activeShop===personalStash;
+  const isPersonal=isMyShop||isStash;
+  const title=isPersonal?activeShop.seller:activeShop.seller+'’s Shop';
+  shopImage.alt=title;
+  shopOwnerLabel.textContent=title;
+  tradeView.classList.toggle('my-shop',isMyShop);
+  updateActivateShopButton();
+  personalShopToggle.hidden=!(isMyShop||(isStash&&activeShopIndex===0));
+  shopOwnerLabel.hidden=!personalShopToggle.hidden;
+  personalShopToggle.textContent=title;
+  personalShopToggle.setAttribute('aria-label',title+(isMyShop?', return to Stash':', open My Shop'));
+  personalShopToggle.title=isMyShop?'Return to Stash':'Open My Shop';
   const shopPages=activeShop.shops.map((_,index)=>pagesForShop(activeShop,index));
   const pages=shopPages[activeShopIndex];
   activePage=Math.max(0,Math.min(activePage,pages.length-1));
-  Array.from(tabs.children).forEach((tab,index)=>tab.setAttribute('aria-pressed',String(index===activeShopIndex)));
-  const pageNumber=shopPages.slice(0,activeShopIndex).reduce((sum,stock)=>sum+stock.length,activePage+1);
-  const totalPages=shopPages.reduce((sum,stock)=>sum+stock.length,0);
-  pageLabel.textContent='Page '+pageNumber+' / '+totalPages;
+  Array.from(tabs.children).forEach((tab,index)=>{
+   const label=isStash?stashTabNames[index]:'Shop '+(index+1);
+   tab.textContent=label;
+   tab.title=label;
+   tab.setAttribute('aria-label',label);
+   tab.setAttribute('aria-pressed',String(index===activeShopIndex));
+  });
+  shopPager.hidden=!hasShopPager();
+  const pageNumber=isStash?activePage+1:shopPages.slice(0,activeShopIndex).reduce((sum,stock)=>sum+stock.length,activePage+1);
+  const totalPages=isStash?pages.length:shopPages.reduce((sum,stock)=>sum+stock.length,0);
+  pageLabel.setAttribute('aria-label','Page '+pageNumber+' of '+totalPages);
+  pageNumberText.textContent=pageNumber;
+  pageTotalText.textContent=totalPages;
+  pageTotalText.hidden=totalPages===5;
   previousPage.disabled=pageNumber===1;
   nextPage.disabled=pageNumber===totalPages;
   const hotspots=document.getElementById('shop-item-hotspots');
   document.getElementById('shop-stock-gold').value=activeShop.proceeds[activeShopIndex].gold.toLocaleString();
   hotspots.replaceChildren();
   for(const {item,slot} of pages[activePage]){
-   if(item.sold)continue;
+   if(item.sold&&!isPersonal)continue;
    const icon=item.count?runeStack(item.rune,item.count):itemButton(item,'shop-item-hotspot');
+   if(isMyShop&&!personalPrices.has(item))icon.classList.add('needs-price');
    placeGridIcon(icon,shopArtwork,slot,item.w,item.h);
    hotspots.append(icon);
   }
@@ -2340,7 +2607,7 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
  }
 
  function renderInventory(standalone=false){
-  const bindInventoryTooltip=(button,item)=>bindEquipmentTooltip(button,item,campInventoryTooltip);
+  const bindInventoryTooltip=(button,item)=>bindEquipmentTooltip(button,item,campInventoryTooltip,()=>!heldItem);
   const inventory=document.getElementById('shop-inventory-items');
   renderCharacterEquipment(document.getElementById('shop-equipped-items'),campBuild?.gear??{},inventoryArtwork.height,(button,item)=>{
    button.classList.add('shop-owned-item');
@@ -2352,7 +2619,11 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
   const grid=makeGrid(inventoryArtwork.rows);
   for(const item of owned){
    const slot=reserveSlot(grid,item.w,item.h);
-   const button=itemButton(item,'shop-owned-item',standalone?bindInventoryTooltip:bindShopItem);
+   const button=itemButton(item,'shop-owned-item',(button,item)=>{
+    if(standalone)bindInventoryTooltip(button,item);
+    else bindShopItem(button,item,true);
+    bindItemPickup(button,item,owned);
+   });
    placeGridIcon(button,inventoryArtwork,slot,item.w,item.h);
    inventory.append(button);
   }
@@ -2364,12 +2635,16 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
   }
  }
 
+ function hasShopPager(){
+  return activeShop!==personalStash||activeShopIndex===sharedStashTabIndex;
+ }
+
  function runeStack(rune,count){
   const stack=document.createElement('div');
   stack.className='shop-inventory-rune';
-  stack.title=count+' × '+rune+' Rune';
+  stack.title=count+' × '+currencyDisplayName(rune)+' Rune';
   const icon=document.createElement('img');
-  icon.src='img/items/runes/'+rune.toLowerCase()+'_rune.png';
+  icon.src=runeIconPath(rune);
   icon.alt=stack.title;
   const badge=document.createElement('span');
   badge.className='shop-rune-quantity';
@@ -2379,7 +2654,7 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
   return stack;
  }
 
- function purchaseFits(item,payment){
+ function itemFitsInventory(item,payment={}){
   const grid=makeGrid(inventoryArtwork.rows);
   const remainingStacks=Object.entries(wallet).filter(([rune,count])=>count>(rune===payment.rune?payment.price:0)).length;
   for(const held of owned)if(!reserveSlot(grid,held.w,held.h))return false;
@@ -2387,12 +2662,14 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
   return grid.flat().filter(cell=>!cell).length>=remainingStacks;
  }
  function closeTradeView(){
+  cancelCampItemPickup();
   clearShopSelection();
   tradeView.hidden = true;
   dialog.focus({preventScroll:true});
  }
- function closeCampInventory(){
+ function closeCampInventory(keepHeldItem=false){
   if(campInventory.hidden)return;
+  if(!keepHeldItem)cancelCampItemPickup();
   campInventoryTooltip.hidden=true;
   campInventory.hidden=true;
   tradeView.append(inventoryPanel);
@@ -2403,6 +2680,7 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
   campInventory.prepend(inventoryPanel);
   renderInventory(true);
   campInventory.hidden=false;
+  updateDropTargets();
  }
  document.querySelectorAll('[data-close-trade]').forEach(button=>button.addEventListener('click',()=>{
   if(!campInventory.hidden){closeCampInventory();dialog.focus({preventScroll:true});}
@@ -2418,10 +2696,22 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
   event.preventDefault();
   toggleCampInventory();
  });
+ const shopInteractionPanels='#shop-trade-view :is(.shop-image-panel,.shop-inspection),#player-inspect.docked-inspect,#market-currency-results';
+ let pointerStartedInsideShop=false;
+ dialog.addEventListener('pointerdown',event=>{
+  pointerStartedInsideShop=Boolean(event.target.closest(shopInteractionPanels));
+ },{capture:true});
  dialog.addEventListener('click',event=>{
-  if(tradeView.hidden||event.target.closest('#shop-trade-view :is(.shop-image-panel,.shop-inspection),#player-inspect.docked-inspect'))return;
-  event.preventDefault();
+  const startedInside=event.detail>0&&pointerStartedInsideShop;
+  pointerStartedInsideShop=false;
+  if(tradeView.hidden||event.target.closest(shopInteractionPanels))return;
   event.stopPropagation();
+  if(startedInside)return;
+  event.preventDefault();
+  if(activeShop===personalShop&&lockedShopItem){
+   clearShopSelection();
+   return;
+  }
   closeTradeView();
  },{capture:true});
  dialog.addEventListener('cancel', event => {
@@ -2473,7 +2763,7 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
   list.replaceChildren();
   const query = search.value.trim().toLowerCase();
   const results = offers.filter(item => !item.sold && `${item.name} ${item.seller} ${item.server}`.toLowerCase().includes(query));
-  if(marketSortKey==='price')results.sort((a,b)=>a.price*demoRuneValues[a.rune]-b.price*demoRuneValues[b.rune]);
+  if(marketSortKey==='price')results.sort(compareListingPrices);
   else if(marketSortKey)results.sort((a,b)=>a[marketSortKey].localeCompare(b[marketSortKey]));
   results.forEach(item => {
    const row = document.createElement('article');
@@ -2487,27 +2777,28 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
     nameButton.setAttribute('aria-haspopup','dialog');nameButton.setAttribute('aria-expanded','false');
     nameButton.addEventListener('click',()=>previewMarketItem(item,nameButton));heading.replaceChildren(nameButton);
    }
-   const action = document.createElement('button');
-   action.type = 'button'; action.className = 'mini-control';
-   action.textContent = item.mine ? 'Unlist' : 'Visit Shop';
-   action.addEventListener('click', () => {
-    if (item.mine) {
-     offers.splice(offers.indexOf(item), 1);
-     stash[item.stashIndex].listed = false;
-     document.querySelector(`#market-stash option[value="${item.stashIndex}"]`).disabled = false;
-     status.textContent = `${item.name} returned to your stash.`;
-     renderMarket(); return;
-    }
-    enterShop(item);
-   });
    const seller=document.createElement('div');seller.className='market-seller';
+   seller.dataset.server=item.server;
    const portrait=document.createElement('img');
    const sellerClass=item.sellerClass||'Barbarian';
    portrait.src='img/class/'+sellerClass.toLowerCase()+'.png';portrait.alt=sellerClass;portrait.title=sellerClass;portrait.loading='lazy';
    const sellerName=document.createElement('span');sellerName.className='market-seller-name';sellerName.textContent=item.mine?'You':item.seller;
-   const server=document.createElement('span');server.className='market-seller-server';server.textContent=item.server;
-   seller.append(portrait,sellerName,server);
-   const sellerActions=document.createElement('div');sellerActions.className='market-seller-actions';sellerActions.append(seller,action);
+   if(item.mine)seller.append(portrait);
+   else{
+    const action=document.createElement('button');
+    action.type='button';
+    action.className='market-seller-portrait';
+    action.setAttribute('aria-label',`Visit ${item.seller}’s shop on ${item.server}`);
+    action.setAttribute('aria-haspopup','dialog');
+    action.title=`Visit ${item.seller}’s shop`;
+    portrait.alt='';
+    portrait.removeAttribute('title');
+    action.append(portrait);
+    action.addEventListener('click',()=>confirmShopVisit(item));
+    seller.append(action);
+   }
+   sellerName.title=sellerName.textContent;
+   seller.append(sellerName);
    const prices=document.createElement('strong');prices.className='market-item-prices';
    paymentOptions(item).forEach((option,index)=>{
     if(index){
@@ -2519,12 +2810,9 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
     prices.append(paymentLabel(option));
    });
    row.querySelector('.market-item-copy').append(prices);
-   row.append(sellerActions); list.append(row);
+   row.append(seller); list.append(row);
   });
   if (!list.children.length) list.textContent = 'No items found.';
-  document.getElementById('market-owned-count').textContent = owned.length;
-  const inventory = document.getElementById('market-owned'); inventory.replaceChildren();
-  owned.forEach(item => {const li = document.createElement('li'); li.textContent = item.name; inventory.append(li);});
  }
  document.querySelectorAll('[data-chat-view]').forEach(tab => tab.addEventListener('click', () => {panel.hidden = tab.dataset.chatView !== 'market';if(panel.hidden)closeMarketPreview();}));
  search.addEventListener('input', renderMarket);
@@ -2542,7 +2830,7 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
   if (!visiting || lockedShopItem !== visiting || !activeShop?.shops[activeShopIndex].includes(visiting) || visiting.sold || !selectedPayment) return;
   const {rune,price}=selectedPayment;
   if(paymentBalance(selectedPayment)<price)return;
-  if(!purchaseFits(visiting,selectedPayment)){
+  if(!itemFitsInventory(visiting,selectedPayment)){
    document.getElementById('market-purchase-status').textContent='There is no room in your inventory for this item.';
    return;
   }
@@ -2559,22 +2847,221 @@ document.querySelectorAll('[data-main-menu]').forEach(button => {
 
   document.getElementById('market-purchase-status').textContent = `${visiting.name} added to your inventory. ${paid} transferred to ${visiting.seller}.`;
   renderShopPayments(visiting,false);
-  document.getElementById('shop-tooltip-price').textContent='Purchased';
-  status.textContent = `Purchased ${visiting.name}. Find it in Your purchased items.`;
+  status.textContent = `Purchased ${visiting.name}. It’s in your in-game inventory.`;
+  postTradeSystemNotice(`You bought ${visiting.name} from ${visiting.seller} for ${paid}.`);
   lockedShopItem=null; buy.hidden = true; renderMarket(); renderGameShop(); render();
  });
- document.getElementById('market-list-form').addEventListener('submit', event => {
+ function positionHeldIcon(x,y){
+  heldIcon.style.left=x+'px';
+  heldIcon.style.top=y+'px';
+ }
+ function showPickupStatus(message){
+  pickupStatus.textContent=message;
+  pickupStatus.hidden=false;
+ }
+ function bindItemPickup(button,item,source){
+  button.draggable=false;
+  button.querySelector('img').draggable=false;
+  button.addEventListener('click',event=>{
+   if(heldItem)return;
+   if(personalListings.has(item))refreshListingExpiry();
+   if(personalListings.has(item)){
+    showPickupStatus('Right-click this item to unlist it before moving it.');
+    return;
+   }
+   const bounds=button.getBoundingClientRect();
+   heldItem={item,source};
+   pickupStatus.hidden=true;
+   clearShopSelection();
+   campInventoryTooltip.hidden=true;
+   heldIcon.src='img/'+item.icon;
+   heldIcon.style.width=bounds.width+'px';
+   heldIcon.style.height=bounds.height+'px';
+   positionHeldIcon(event.detail?event.clientX:bounds.left+bounds.width/2,event.detail?event.clientY:bounds.top+bounds.height/2);
+   heldIcon.hidden=false;
+   button.classList.add('item-in-hand');
+   updateDropTargets();
+   if(!event.detail)(source===owned&&!shopDropTarget.hidden?shopDropTarget:inventoryDropTarget).focus();
+  });
+ }
+ dialog.addEventListener('pointermove',event=>{
+  if(heldItem)positionHeldIcon(event.clientX,event.clientY);
+ });
+ cancelCampItemPickup=()=>{
+  pickupStatus.hidden=true;
+  if(!heldItem)return false;
+  heldItem=null;
+  heldIcon.hidden=true;
+  dialog.querySelectorAll('.item-in-hand').forEach(button=>button.classList.remove('item-in-hand'));
+  updateDropTargets();
+  return true;
+ };
+ function dropHeldItem(destination){
+  if(!heldItem)return;
+  const {item,source}=heldItem;
+  const index=source.indexOf(item);
+  if(index===-1||destination===source){
+   cancelCampItemPickup();
+   return;
+  }
+  if(destination===owned&&!itemFitsInventory(item)){
+   showPickupStatus('There is no room in your inventory for this item.');
+   return;
+  }
+  if(destination!==owned&&activeShop===personalStash&&packShop([...destination,item]).length>1){
+   showPickupStatus('There is no room on this stash page.');
+   return;
+  }
+  destination.push(...source.splice(index,1));
+  cancelCampItemPickup();
+  if(tradeView.hidden)renderInventory(true);
+  else{
+   if(destination!==owned)activePage=pagesForShop(activeShop,activeShopIndex)
+    .findIndex(page=>page.some(entry=>entry.item===item));
+   renderGameShop();
+  }
+ }
+ function createDropTarget(panel,artwork,label,destination){
+  const target=document.createElement('button');
+  target.type='button';
+  target.className='camp-item-drop-target';
+  target.hidden=true;
+  target.setAttribute('aria-label',label);
+  placeGridIcon(target,artwork,{x:0,y:0},10,artwork.rows);
+  target.addEventListener('click',()=>dropHeldItem(destination()));
+  panel.prepend(target);
+  return target;
+ }
+ const inventoryDropTarget=createDropTarget(inventoryPanel,inventoryArtwork,'Place item in inventory',()=>owned);
+ const shopDropTarget=createDropTarget(shopImage.parentElement,shopArtwork,'Place item on this page',currentShopStock);
+ function updateDropTargets(){
+  inventoryDropTarget.hidden=!heldItem||(tradeView.hidden&&campInventory.hidden);
+  shopDropTarget.hidden=!heldItem||tradeView.hidden||(activeShop!==personalStash&&activeShop!==personalShop);
+  updateActivateShopButton();
+ }
+ function selectedMyShopItem(){
+  if(dialog.open&&!tradeView.hidden&&activeShop===personalShop&&activeShop.shops[activeShopIndex].includes(lockedShopItem))return lockedShopItem;
+  return null;
+ }
+ listingForm.addEventListener('submit', event => {
   event.preventDefault();
-  const select = document.getElementById('market-stash');
-  const index = Number(select.value), item = stash[index];
-  const price = Number(document.getElementById('market-price').value);
-  if (!item || item.listed || !Number.isInteger(price) || price < 1 || price > 20) return;
-  offers.unshift({...item, seller: 'You', server: document.getElementById('chat-server').value, price, rune: document.getElementById('market-rune').value, mine: true, stashIndex: index});
-  item.listed = true; select.options[index].disabled = true;
-  const available = Array.from(select.options).find(option => !option.disabled);
-  if (available) select.value = available.value;
-  status.textContent = `${item.name} listed in your shop’s trade stash.`;
+  const item=selectedMyShopItem();
+  const price=listingPrice.valueAsNumber;
+  const rune=getListingCurrency();
+  if(!item||personalListings.has(item)||!rune||!isValidListingPrice(price))return;
+  personalPrices.set(item,{price,rune});
+  selectShopItem(item);
+  updateActivateShopButton();
+ });
+ function canActivateShop(items){
+  return items.length>0&&items.every(item=>item!==heldItem?.item&&personalPrices.has(item));
+ }
+ function updateActivateShopButton(){
+  const active=personalListings.size>0;
+  const label=active?'Deactivate My Shop':'Activate My Shop';
+  activateShopButton.hidden=activeShop!==personalShop;
+  activateShopButton.disabled=activateShopButton.hidden||(!active&&!canActivateShop(personalShop.shops.flat()));
+  activateShopButton.title=label;
+  activateShopButton.setAttribute('aria-label',label);
+ }
+ function removePersonalListing(item){
+  const listing=personalListings.get(item);
+  if(!listing)return;
+  offers.splice(offers.indexOf(listing),1);
+  personalListings.delete(item);
+ }
+ function refreshListingExpiry(){
+  clearTimeout(listingTimer);
+  const now=Date.now();
+  let nextExpiry=Infinity;
+  let expired=false;
+  let selectedExpired=false;
+  for(const [item,listing] of personalListings){
+   if(listing.expiresAt<=now){
+    removePersonalListing(item);
+    expired=true;
+    selectedExpired ||= item===lockedShopItem;
+   }else nextExpiry=Math.min(nextExpiry,listing.expiresAt);
+  }
+  shopExpiry.hidden=!Number.isFinite(nextExpiry);
+  tradeView.classList.toggle('has-active-listings',!shopExpiry.hidden);
+  if(!shopExpiry.hidden){
+   const remaining=nextExpiry-now;
+   const seconds=Math.ceil(remaining/1000);
+   shopExpiry.textContent=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
+    .map(value=>String(value).padStart(2,'0')).join(':');
+   listingTimer=setTimeout(refreshListingExpiry,remaining%1000||1000);
+  }else clearTimeout(simulatedPurchaseTimer);
+  if(selectedExpired&&selectedMyShopItem())selectShopItem(lockedShopItem);
+  if(expired){
+   updateActivateShopButton();
+   renderMarket();
+  }
+ }
+ function simulateShopPurchase(){
+  refreshListingExpiry();
+  const sale=personalListings.entries().next().value;
+  if(!sale)return;
+  const [item,listing]=sale;
+  const shopIndex=personalShop.shops.findIndex(stock=>stock.includes(item));
+  if(shopIndex===-1)return;
+  const stock=personalShop.shops[shopIndex];
+  const proceeds=personalShop.proceeds[shopIndex];
+  const {price,rune}=listing;
+  if(rune==='Gold')proceeds.gold+=price;
+  else proceeds.runes[rune]=(proceeds.runes[rune]||0)+price;
+  stock.splice(stock.indexOf(item),1);
+  removePersonalListing(item);
+  if(lockedShopItem===item||visiting===item)clearShopSelection();
+  const paid=paymentLabel(listing);
+  const message=`Sold ${item.name} for ${paid}.`;
+  status.textContent=message;
+  postTradeSystemNotice(`A buyer purchased your ${item.name} for ${paid}.`);
+  if(dialog.open&&!tradeView.hidden&&activeShop===personalShop){
+   renderGameShop();
+   showPickupStatus(message);
+  }
+  refreshListingExpiry();
   renderMarket();
+ }
+ activateShopButton.addEventListener('click',()=>{
+  if(!dialog.open||tradeView.hidden||activeShop!==personalShop)return;
+  const wasActive=personalListings.size>0;
+  refreshListingExpiry();
+  const selected=selectedMyShopItem();
+  const selectedWasListed=personalListings.has(selected);
+  if(wasActive){
+   for(const item of personalListings.keys())removePersonalListing(item);
+   showPickupStatus('My Shop deactivated.');
+  }else{
+   const items=personalShop.shops.flat();
+   if(!canActivateShop(items))return;
+   const expiresAt=Date.now()+listingDuration;
+   for(const item of items){
+    const listing={...item,...personalPrices.get(item),seller:'You',sellerClass:campBuild?.character[2],server:activeRealm,mine:true,sold:false,expiresAt};
+    personalListings.set(item,listing);
+    offers.unshift(listing);
+   }
+   simulatedPurchaseTimer=setTimeout(simulateShopPurchase,simulatedPurchaseDelay);
+   showPickupStatus(items.length===1?'Listed 1 item for 24 hours.':`Listed ${items.length} items for 24 hours.`);
+  }
+  if(selected&&selectedWasListed!==personalListings.has(selected))selectShopItem(selected);
+  updateActivateShopButton();
+  refreshListingExpiry();
+  renderMarket();
+ });
+ unlistItem.addEventListener('click',()=>{
+  const item=selectedMyShopItem();
+  if(!personalListings.has(item))return;
+  removePersonalListing(item);
+  selectShopItem(item);
+  listingCurrency.focus({preventScroll:true});
+  updateActivateShopButton();
+  refreshListingExpiry();
+  renderMarket();
+ });
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)refreshListingExpiry();
  });
  renderMarket();
  render();
@@ -2778,6 +3265,15 @@ document.getElementById('chat-server').addEventListener('change',event=>{
 })();
 
 const campTerrorZoneName='Tal Rasha’s Tombs';
+function postTradeSystemNotice(text){
+ const inGame=currentCampGame&&document.getElementById('market-shop').open;
+ const message=document.createElement('p');
+ message.className='system-notice trade-notice';
+ message.dataset.unread='true';
+ message.textContent=text;
+ decorateChatMessage(message,inGame?'Game':'Lobby');
+ appendChatMessage(message);
+}
 function postGameSystemNotice(kind,{character='',zone=campTerrorZoneName,unread=true}={}){
  if(!currentCampGame||!document.getElementById('market-shop').open)return;
  const message=document.createElement('p');message.className='system-notice';message.dataset.notice=kind;
@@ -2940,6 +3436,7 @@ function hideInGameMessagePreview(){
 }
 function showInGameMessagePreview(message){
  if(!document.getElementById('market-shop').open||!document.getElementById('in-game-chat').hidden)return;
+ if(document.querySelector('#shop-trade-view:not([hidden]),#camp-inventory:not([hidden]),dialog[open]:not(#market-shop)'))return;
  const previewChannel=document.getElementById('in-game-chat-preview').dataset.channel||'Game';
  if(!chatMessageVisibleInChannel(message,previewChannel))return;
  if(message.classList.contains('word-filtered')||(message.classList.contains('system-notice')&&chatLog.classList.contains('hide-system')))return;
@@ -3037,9 +3534,16 @@ function handleGameEscape(event){
   if(!document.getElementById('game-escape-menu').open)return;
  }
  event.preventDefault();event.stopPropagation();if(event.repeat)return;
+ const currencyResults=document.getElementById('market-currency-results');
+ if(!currencyResults.hidden){
+  currencyResults.hidden=true;
+  document.getElementById('market-currency').focus();
+  return;
+ }
+ if(cancelCampItemPickup())return;
  if(inGameActions.open){inGameActions.open=false;inGameActions.querySelector('summary').focus();return;}
  if(document.getElementById('game-escape-menu').open){closeGameMenu();return;}
- if(!document.getElementById('in-game-chat').hidden||!document.getElementById('in-game-chat-preview').hidden){closeInGameChat();return;}
+ if(!document.getElementById('in-game-chat').hidden||document.getElementById('in-game-chat-preview').checkVisibility()){closeInGameChat();return;}
  if(!document.getElementById('shop-trade-view').hidden){document.querySelector('[data-close-trade]').click();return;}
  if(!document.getElementById('camp-inventory').hidden){document.querySelector('#camp-inventory [data-close-trade]').click();return;}
  openGameMenu();
